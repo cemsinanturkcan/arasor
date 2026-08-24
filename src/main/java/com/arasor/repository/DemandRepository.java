@@ -27,8 +27,8 @@ public interface DemandRepository extends JpaRepository<Demand, Long> {
 
     @Query("""
             SELECT d FROM Demand d
-            WHERE (:category IS NULL OR LOWER(d.category) = LOWER(:category))
-              AND (:city IS NULL OR LOWER(d.city) = LOWER(:city))
+            WHERE (:category IS NULL OR LOWER(d.category) = LOWER(CAST(:category AS string)))
+              AND (:city IS NULL OR LOWER(d.city) = LOWER(CAST(:city AS string)))
               AND (:type IS NULL OR d.type = :type)
               AND (:status IS NULL OR d.status = :status)
             ORDER BY d.createdAt DESC

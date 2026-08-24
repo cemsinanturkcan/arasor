@@ -31,6 +31,28 @@ services:
       timeout: 5s
       retries: 5
 
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: arasor-backend:latest
+    container_name: arasor-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: arasor
+      POSTGRES_USER: arasor
+      POSTGRES_PASSWORD: arasor
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    ports:
+      - "8080:8080"
+
 volumes:
   arasor-pgdata:
   arasor-redisdata:
