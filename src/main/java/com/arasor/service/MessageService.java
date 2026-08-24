@@ -59,6 +59,11 @@ public class MessageService {
             throw new BadRequestException("Bu teklif sonlandırıldı. Sohbet salt-okunur olarak arşive alındı.");
         }
 
+        // Ilk temas modeli: satici, alici onaylayana dek serbest mesaj atamaz.
+        if (!isContactApproved(offer)) {
+            throw new BadRequestException("Sohbet henüz aktif değil: alıcının kontak onayı bekleniyor");
+        }
+
         User sender = userRepository.findById(senderId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", senderId));
 
@@ -89,6 +94,13 @@ public class MessageService {
                 .toList();
     }
 
+    /**
+     * Eski kayitlarda contactStatus null -> onaylanmis kabul edilir.
+     */
+    public boolean isContactApproved(Offer offer) {
+        return offer.getContactStatus() == null || "APPROVED".equals(offer.getContactStatus());
+    }
+
     private ConversationResponse toConversationResponse(Offer offer, Long currentUserId) {
         boolean iAmSeller = offer.getSeller().getId().equals(currentUserId);
         User otherParty = iAmSeller ? offer.getDemand().getUser() : offer.getSeller();
@@ -117,6 +129,9 @@ public class MessageService {
                 .myRole(iAmSeller ? "SELLER" : "BUYER")
                 .offerStatus(offer.getStatus())
                 .archived(archived)
+                .contactStatus(offer.getContactStatus() == null ? "APPROVED" : offer.getContactStatus())
+                .contactTemplate(offer.getContactTemplate())
+                .price(offer.getPrice())
                 .reopenRequestPending(pendingRequest != null)
                 .reopenRequestByMe(pendingRequest != null && pendingRequest.getRequesterId().equals(currentUserId))
                 .lastMessage(lastMessage != null ? lastMessage.getContent() : null)

@@ -57,6 +57,14 @@ public class DemandController {
         return ResponseEntity.ok(demandService.getDemandsByUser(currentUserId));
     }
 
+    /**
+     * Herkese acik vitrin: kullanicinin acik arama talepleri.
+     */
+    @GetMapping("/user/{userId}")
+    public ResponseEntity<List<DemandResponse>> getUserDemands(@PathVariable Long userId) {
+        return ResponseEntity.ok(demandService.getOpenDemandsByUser(userId));
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<DemandResponse> getDemandById(@PathVariable Long id) {
         return ResponseEntity.ok(demandService.getDemandById(id));

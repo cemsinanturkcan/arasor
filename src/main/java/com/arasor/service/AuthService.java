@@ -2,6 +2,7 @@ package com.arasor.service;
 
 import com.arasor.dto.AuthResponse;
 import com.arasor.dto.LoginRequest;
+import com.arasor.dto.ProfileUpdateRequest;
 import com.arasor.dto.RegisterRequest;
 import com.arasor.dto.UserResponse;
 import com.arasor.entity.User;
@@ -65,6 +66,50 @@ public class AuthService {
                 .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı bulunamadı")));
     }
 
+    /**
+     * Profil guncelleme: ad, telefon ve opsiyonel sifre degisikligi.
+     * Sifre degistirilecekse mevcut sifrenin dogrulanmasi zorunludur.
+     */
+    @Transactional
+    public UserResponse updateProfile(Long userId, ProfileUpdateRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı bulunamadı"));
+
+        if (request.getFullName() != null && !request.getFullName().isBlank()) {
+            user.setName(request.getFullName().trim());
+        }
+        user.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);
+
+        boolean wantsPasswordChange = request.getNewPassword() != null && !request.getNewPassword().isBlank();
+        if (wantsPasswordChange) {
+            if (request.getCurrentPassword() == null || request.getCurrentPassword().isBlank()) {
+                throw new BadRequestException("Şifre değiştirmek için mevcut şifrenizi girmelisiniz");
+            }
+            if (user.getPassword() != null &&
+                !passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+                throw new BadRequestException("Mevcut şifreniz hatalı");
+            }
+            if (request.getNewPassword().length() < 6) {
+                throw new BadRequestException("Yeni şifre en az 6 karakter olmalı");
+            }
+            if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+                throw new BadRequestException("Yeni şifre mevcut şifrenizle aynı olamaz");
+            }
+            user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        }
+
+        return toUserResponse(userRepository.save(user));
+    }
+
+    /**
+     * Herkese açık profil: id, isim, katilma tarihi.
+     */
+    @Transactional(readOnly = true)
+    public UserResponse getPublicProfile(Long userId) {
+        return toUserResponse(userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kullanıcı bulunamadı")));
+    }
+
     public void logout(String token) {
         tokenStore.remove(extractToken(token));
     }
@@ -114,6 +159,7 @@ public class AuthService {
                 .email(user.getEmail())
                 .phone(user.getPhone())
                 .telegramChatId(user.getTelegramChatId())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 }

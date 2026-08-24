@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -34,6 +35,15 @@ public class ConversationResponse {
     private OfferStatus offerStatus;
 
     private boolean archived;
+
+    /**
+     * Ilk temas istegi durumu: PENDING | APPROVED | REJECTED.
+     */
+    private String contactStatus;
+
+    private String contactTemplate;
+
+    private BigDecimal price;
 
     /**
      * Yeniden iletisim isteği durumu:

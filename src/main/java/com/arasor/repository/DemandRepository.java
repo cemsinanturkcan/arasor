@@ -29,11 +29,13 @@ public interface DemandRepository extends JpaRepository<Demand, Long> {
 
     List<Demand> findByUserIdOrderByCreatedAtDesc(Long userId);
 
+    List<Demand> findByUserIdAndStatusOrderByCreatedAtDesc(Long userId, DemandStatus status);
+
     @Query("""
             SELECT d FROM Demand d
             WHERE (:keyword IS NULL OR LOWER(CAST(d.title AS string)) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%'))
                    OR LOWER(CAST(d.rawText AS string)) LIKE LOWER(CONCAT('%', CAST(:keyword AS string), '%')))
-              AND (:category IS NULL OR LOWER(d.category) = LOWER(CAST(:category AS string)))
+              AND (:category IS NULL OR LOWER(d.category) LIKE LOWER(CONCAT('%', CAST(:category AS string), '%')))
               AND (:city IS NULL OR LOWER(d.city) LIKE LOWER(CONCAT('%', CAST(:city AS string), '%')))
               AND (:type IS NULL OR d.type = :type)
               AND (:status IS NULL OR d.status = :status)

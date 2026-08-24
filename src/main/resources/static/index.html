@@ -1,10 +1,11 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AraSor - Talep Platformu</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="cities.js"></script>
 </head>
 <body class="bg-slate-100 min-h-screen">
 
@@ -28,7 +29,10 @@
                     </button>
                 </div>
                 <div id="userMenu" class="hidden items-center gap-3">
-                    <span id="welcomeText" class="text-sm text-indigo-100"></span>
+                    <button type="button" onclick="openProfileModal()" title="Profilim"
+                            class="text-sm text-indigo-100 hover:text-white hover:underline transition-colors">
+                        Hoş geldin, <b id="welcomeName" class="font-semibold"></b>
+                    </button>
                     <button type="button" onclick="logout()"
                             class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-500/60 hover:bg-indigo-500 transition-colors">
                         Çıkış Yap
@@ -112,10 +116,21 @@
                         </div>
                     </div>
 
-                    <div>
-                        <label for="city" class="block text-sm font-medium text-slate-600 mb-1">Şehir</label>
-                        <input type="text" id="city" placeholder="İstanbul"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="city" class="block text-sm font-medium text-slate-600 mb-1">İl *</label>
+                            <select id="city" required
+                                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="">Seçiniz</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="district" class="block text-sm font-medium text-slate-600 mb-1">İlçe</label>
+                            <select id="district" disabled
+                                    class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                                <option value="">Önce il seçin</option>
+                            </select>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-4">
@@ -145,7 +160,7 @@
         <section class="lg:col-span-3">
             <!-- Arama ve Filtreleme Barı -->
             <div class="bg-white rounded-xl shadow-md p-4 mb-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto] gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_auto] gap-3">
                     <div class="relative sm:col-span-2 lg:col-span-1">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
                              class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
@@ -160,9 +175,15 @@
                         <option value="">Tüm Kategoriler</option>
                     </select>
 
-                    <input type="text" id="filterCity" list="cityOptions" autocomplete="off" placeholder="Şehir"
-                           class="rounded-lg border border-slate-300 px-3 py-2 text-sm w-full lg:w-36 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                    <datalist id="cityOptions"></datalist>
+                    <select id="filterCity"
+                            class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white w-full lg:w-36 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">Tüm İller</option>
+                    </select>
+
+                    <select id="filterDistrict" disabled
+                            class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400 w-full lg:w-36 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">İlçe (il seçin)</option>
+                    </select>
                 </div>
 
                 <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
@@ -254,6 +275,7 @@
             <h2 class="text-lg font-semibold text-slate-800 mb-1">Teklif Ver</h2>
             <p id="offerModalDemandTitle" class="text-sm text-slate-500 mb-4 truncate"></p>
             <input type="hidden" id="offerDemandId">
+            <input type="hidden" id="selectedTemplate">
 
             <form id="offerForm" class="space-y-4">
                 <div>
@@ -263,9 +285,31 @@
                 </div>
 
                 <div>
-                    <label for="offerDescription" class="block text-sm font-medium text-slate-600 mb-1">Açıklama *</label>
+                    <label for="offerDescription" class="block text-sm font-medium text-slate-600 mb-1">Teklif Açıklaması *</label>
                     <textarea id="offerDescription" required rows="3" placeholder="Teklifinizle ilgili detaylar..."
                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-1">İlk Tema Mesajı (Hızlı Şablon) *</label>
+                    <p class="text-[11px] text-slate-400 mb-2">Serbest sohbet, alıcı onayladıktan sonra açılır. Şablonlardan birini seçin:</p>
+                    <div id="templatePicker" class="space-y-1.5">
+                        <button type="button" data-template="Hâlâ arıyor musunuz? Elimde mevcut."
+                                onclick="selectTemplate(this)"
+                                class="w-full text-left text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-indigo-400 transition-colors">
+                            Hâlâ arıyor musunuz? Elimde mevcut.
+                        </button>
+                        <button type="button" data-template="Fiyatta anlaşırsak yardımcı olabilirim."
+                                onclick="selectTemplate(this)"
+                                class="w-full text-left text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-indigo-400 transition-colors">
+                            Fiyatta anlaşırsak yardımcı olabilirim.
+                        </button>
+                        <button type="button" data-template="Detaylar ve ürün durumu için görüşebiliriz."
+                                onclick="selectTemplate(this)"
+                                class="w-full text-left text-xs px-3 py-2 rounded-lg border border-slate-300 bg-white hover:border-indigo-400 transition-colors">
+                            Detaylar ve ürün durumu için görüşebiliriz.
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" id="offerSubmitBtn"
@@ -373,112 +417,224 @@
         </div>
     </div>
 
+    <!-- Profilim Modalı (duzenleme) -->
+    <div id="profileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeProfileModal()"></div>
+        <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+            <button type="button" onclick="closeProfileModal()"
+                    class="absolute top-3 right-3 text-slate-400 hover:text-slate-600 transition-colors" aria-label="Kapat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <h2 class="text-lg font-semibold text-slate-800 mb-1">Profilim</h2>
+            <p id="profileEmailLabel" class="text-sm text-slate-500 mb-4 truncate"></p>
+
+            <form id="profileForm" class="space-y-4">
+                <div>
+                    <label for="profName" class="block text-sm font-medium text-slate-600 mb-1">Ad Soyad *</label>
+                    <input type="text" id="profName" required placeholder="Adınız Soyadınız"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="profPhone" class="block text-sm font-medium text-slate-600 mb-1">Telefon</label>
+                    <input type="tel" id="profPhone" placeholder="+90 5xx xxx xx xx"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+
+                <div class="border-t border-slate-100 pt-4">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-2">Şifre Değiştir (opsiyonel)</p>
+                    <div class="space-y-3">
+                        <div>
+                            <label for="profCurrentPassword" class="block text-sm font-medium text-slate-600 mb-1">Mevcut Şifre</label>
+                            <input type="password" id="profCurrentPassword" autocomplete="current-password" placeholder="••••••••"
+                                   class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                        <div>
+                            <label for="profNewPassword" class="block text-sm font-medium text-slate-600 mb-1">Yeni Şifre</label>
+                            <input type="password" id="profNewPassword" autocomplete="new-password" minlength="6" placeholder="En az 6 karakter"
+                                   class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" id="profileSubmitBtn"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                    Kaydet
+                </button>
+            </form>
+
+            <div id="profileMessage" class="hidden mt-4 text-sm rounded-lg px-4 py-3"></div>
+        </div>
+    </div>
+
+    <!-- Kullanıcı Profili Vitrini -->
+    <div id="userProfileModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeUserProfileModal()"></div>
+        <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+            <button type="button" onclick="closeUserProfileModal()"
+                    class="absolute top-3 right-3 text-slate-400 hover:text-slate-600 transition-colors" aria-label="Kapat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div class="flex items-center gap-3 mb-4 pr-8">
+                <span id="upAvatar" class="shrink-0 w-12 h-12 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg font-bold">?</span>
+                <div class="min-w-0">
+                    <h2 id="upName" class="text-lg font-semibold text-slate-800 truncate">—</h2>
+                    <p class="text-xs text-slate-500">AraSor üyesi · <span id="upMemberSince">—</span></p>
+                </div>
+            </div>
+
+            <div class="bg-indigo-50 border border-indigo-100 rounded-lg px-4 py-2.5 mb-4 flex items-center justify-between">
+                <span class="text-sm text-slate-600">Yayındaki Arama İlanları</span>
+                <span id="upDemandCount" class="text-sm font-bold text-indigo-700">0</span>
+            </div>
+
+            <div id="upDemandsList" class="space-y-3"></div>
+        </div>
+    </div>
+
     <!-- Messenger Widget -->
     <div id="messengerRoot" class="hidden fixed bottom-24 right-6 z-50">
-        <div id="messengerPanel" class="w-[22rem] max-w-[calc(100vw-3rem)] h-[32rem] max-h-[calc(100vh-9rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+        <div id="messengerPanel" class="flex flex-col h-[520px] w-96 max-w-[calc(100vw-2rem)] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
 
-            <div class="bg-indigo-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2 min-w-0">
+            <!-- Üst Bar (sabit) -->
+            <div class="h-14 shrink-0 bg-indigo-600 text-white flex items-center justify-between px-4">
+                <div class="flex items-center gap-1.5 min-w-0">
                     <button type="button" id="messengerBackBtn" onclick="showConversationList()"
-                            class="hidden text-indigo-100 hover:text-white transition-colors" aria-label="Geri">
+                            class="hidden p-1 rounded-full hover:bg-indigo-500 transition-colors" aria-label="Geri">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
                         </svg>
                     </button>
-                    <h3 id="messengerTitle" class="text-sm font-semibold truncate">Mesajlar</h3>
+                    <div class="min-w-0 leading-tight">
+                        <h3 id="messengerTitle" class="text-sm font-bold truncate">Mesajlar</h3>
+                        <p id="messengerUserLabel" class="text-[11px] text-indigo-200 truncate"></p>
+                    </div>
                 </div>
-                <button type="button" onclick="toggleMessenger()" class="text-indigo-100 hover:text-white transition-colors" aria-label="Kapat">
-                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="minimizeMessenger()" aria-label="Küçült"
+                            class="p-1.5 rounded-full hover:bg-indigo-500 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12h-15" />
+                        </svg>
+                    </button>
+                    <button type="button" onclick="closeMessenger()" aria-label="Kapat"
+                            class="p-1.5 rounded-full hover:bg-indigo-500 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
-            <!-- Aktif / Arşiv sekmeleri -->
-            <div class="flex border-b border-slate-200 bg-white shrink-0">
-                <button type="button" id="msgTabActive" onclick="showConversationTab(false)"
-                        class="flex-1 py-2 text-xs font-semibold text-indigo-600 border-b-2 border-indigo-600 transition-colors">
+            <!-- Sekmeler (sabit) -->
+            <div class="h-11 shrink-0 border-b border-slate-100 flex bg-slate-100">
+                <button type="button" data-tab="active" onclick="showConversationTab('active')"
+                        class="msg-tab flex-1 text-xs font-semibold text-indigo-700 bg-white border-b-2 border-indigo-600 transition-colors">
                     Aktif
                 </button>
-                <button type="button" id="msgTabArchived" onclick="showConversationTab(true)"
-                        class="flex-1 py-2 text-xs font-semibold text-slate-400 border-b-2 border-transparent hover:text-slate-600 transition-colors">
+                <button type="button" data-tab="requests" onclick="showConversationTab('requests')"
+                        class="msg-tab relative flex-1 text-xs font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 hover:bg-white/60 transition-colors">
+                    Gelen İstekler
+                    <span id="requestsBadge" class="hidden absolute top-1 right-2 bg-red-500 text-white text-[9px] font-bold min-w-[16px] h-4 px-1 rounded-full flex items-center justify-center">0</span>
+                </button>
+                <button type="button" data-tab="archived" onclick="showConversationTab('archived')"
+                        class="msg-tab flex-1 text-xs font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 hover:bg-white/60 transition-colors">
                     Arşiv
                 </button>
             </div>
 
-            <div id="conversationListView" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
+            <!-- Liste modu -->
+            <div id="conversationListView" class="hidden flex-col flex-1 min-h-0 overflow-hidden">
+                <div id="conversationScroll" class="flex-1 overflow-y-auto divide-y divide-slate-100"></div>
+            </div>
 
-            <div id="messengerChatView" class="hidden flex-col flex-1 min-h-0">
-                <div class="px-3 py-2 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
-                    <span id="messengerChatTitle" class="text-xs font-medium text-slate-600 truncate"></span>
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <a id="whatsappBtn" href="#" target="_blank" rel="noopener"
-                           class="hidden bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-colors">
-                            WhatsApp'tan Yaz
-                        </a>
-                        <a id="callBtn" href="#" target="_blank"
-                           class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg transition-colors">
-                            Ara
-                        </a>
+            <!-- Sohbet modu -->
+            <div id="activeChatView" class="hidden flex-col flex-1 min-h-0">
+
+                <!-- İlan & Teklif özet şeridi -->
+                <div class="shrink-0 bg-slate-50 border-b p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p id="chatSummaryDemand" class="text-xs font-semibold text-slate-700 truncate">—</p>
+                        <p id="chatSummaryMeta" class="text-[11px] text-slate-400 truncate">—</p>
                     </div>
-                </div>
-
-                <!-- Sohbet ici traderie aksiyonlari -->
-                <div id="messengerActions" class="hidden px-3 py-2 border-b border-slate-100 bg-white flex-wrap gap-1.5 shrink-0">
-                    <button type="button" id="btnCancelOffer"
-                            class="hidden text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors">
-                        Teklifi Geri Çek
-                    </button>
-                    <button type="button" id="btnAcceptOffer"
-                            class="hidden text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors">
-                        Kabul Et
-                    </button>
-                    <button type="button" id="btnRejectOffer"
-                            class="hidden text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 transition-colors">
-                        Reddet
-                    </button>
-                    <button type="button" id="btnArchiveChat"
-                            class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 transition-colors ml-auto">
-                        Sohbeti Arşivle
-                    </button>
-                </div>
-
-                <!-- Salt-okunur uyarisi + yeniden iletisim istegi -->
-                <div id="chatReadOnlyBanner" class="hidden px-3 py-2 bg-slate-100 text-slate-500 text-xs text-center font-medium shrink-0">
-                    <div id="chatReadOnlyText">Bu teklif sonlandırıldı. Sohbet salt-okunur olarak arşive alındı.</div>
-                    <div id="reopenPendingNote" class="hidden mt-1 text-indigo-600">Yeniden iletişim isteğiniz karşı tarafa gönderildi, yanıt bekleniyor...</div>
-                    <div id="reopenIncomingNote" class="hidden mt-1 text-indigo-700 font-semibold">Karşı taraf sohbeti yeniden başlatmak istiyor.</div>
-                    <div id="reopenBtns" class="hidden mt-2 flex items-center justify-center gap-2">
-                        <button type="button" id="btnSendReopen"
-                                class="text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
-                            Yeniden İletişim İsteği Gönder
+                    <div class="flex items-center gap-1 shrink-0">
+                        <a id="whatsappBtn" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"
+                           class="hidden w-7 h-7 inline-flex items-center justify-center rounded-full bg-emerald-500 hover:bg-emerald-600 text-white transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.347-.347.52-.52.174-.174.232-.298.347-.497.116-.198.058-.372-.03-.52-.086-.149-.66-1.59-.905-2.178-.238-.571-.48-.494-.66-.503-.171-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.885-9.885 9.885m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                        </a>
+                        <a id="callBtn" href="#" target="_blank" aria-label="Ara"
+                           class="hidden w-7 h-7 inline-flex items-center justify-center rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-3.5 h-3.5"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+                        </a>
+                        <button type="button" id="btnArchiveChat" aria-label="Sonlandır / Arşivle"
+                                class="w-7 h-7 hidden inline-flex items-center justify-center rounded-full bg-slate-200 hover:bg-slate-300 text-slate-700 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
+                            </svg>
                         </button>
-                        <button type="button" id="btnApproveReopen"
-                                class="hidden text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition-colors">
-                            Onayla
-                        </button>
-                        <button type="button" id="btnRejectReopen"
-                                class="hidden text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 transition-colors">
-                            Reddet
+                        <button type="button" id="btnCancelOffer" aria-label="Teklifi Geri Çek"
+                                class="hidden w-7 h-7 inline-flex items-center justify-center rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 transition-colors">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
                         </button>
                     </div>
                 </div>
 
-                <div id="messengerMessages"
-                     class="flex-1 overflow-y-auto bg-slate-50 p-3 space-y-2 flex flex-col min-h-0">
+                <!-- Mesaj balonları -->
+                <div id="messengerMessages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-white"></div>
+
+                <!-- Alt: durum aksiyonu veya mesaj giriş alanı -->
+                <div class="shrink-0 border-t bg-white">
+                    <div id="chatReadOnlyBanner" class="hidden p-3 space-y-2 bg-slate-50 text-slate-500 text-xs text-center font-medium">
+                        <div id="chatReadOnlyText">Bu teklif sonlandırıldı.</div>
+                        <div id="contactTemplateQuote" class="hidden italic text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1.5"></div>
+                        <div id="reopenPendingNote" class="hidden text-indigo-600">Yeniden iletişim isteğiniz gönderildi, yanıt bekleniyor...</div>
+                        <div id="reopenIncomingNote" class="hidden text-indigo-700 font-semibold">Karşı taraf sohbeti yeniden başlatmak istiyor.</div>
+                        <div id="contactBtns" class="hidden flex items-center justify-center gap-2">
+                            <button type="button" id="btnApproveContact"
+                                    class="flex-1 text-[11px] font-semibold px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition-colors">
+                                İsteği Kabul Et
+                            </button>
+                            <button type="button" id="btnRejectContact"
+                                    class="flex-1 text-[11px] font-semibold px-3 py-2 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 transition-colors">
+                                Reddet / İlgilenmiyorum
+                            </button>
+                        </div>
+                        <div id="reopenBtns" class="hidden flex items-center justify-center gap-2">
+                            <button type="button" id="btnSendReopen"
+                                    class="hidden flex-1 text-[11px] font-semibold px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                                Yeniden İletişim İsteği Gönder
+                            </button>
+                            <button type="button" id="btnApproveReopen"
+                                    class="hidden flex-1 text-[11px] font-semibold px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white transition-colors">
+                                Onayla
+                            </button>
+                            <button type="button" id="btnRejectReopen"
+                                    class="hidden flex-1 text-[11px] font-semibold px-3 py-2 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 transition-colors">
+                                Reddet
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="messengerForm" class="hidden p-3 flex items-center gap-2">
+                        <input type="text" id="messengerInput" required maxlength="2000" autocomplete="off"
+                               placeholder="Mesajınızı yazın..."
+                               class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <button type="submit" id="messengerSendBtn"
+                                class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-sm font-semibold py-2 px-4 rounded-lg transition-colors">
+                            Gönder
+                        </button>
+                    </form>
+
+                    <div id="messengerError" class="hidden px-3 pb-2 text-xs text-red-600"></div>
                 </div>
 
-                <form id="messengerForm" class="p-3 border-t border-slate-200 flex items-center gap-2 shrink-0">
-                    <input type="text" id="messengerInput" required maxlength="2000" autocomplete="off"
-                           placeholder="Mesajinizi yazin..."
-                           class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                    <button type="submit" id="messengerSendBtn"
-                            class="bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white text-sm font-semibold py-2 px-4 rounded-lg transition-colors">
-                        Gönder
-                    </button>
-                </form>
-
-                <div id="messengerError" class="hidden px-3 pb-2 text-xs text-red-600"></div>
             </div>
 
         </div>
@@ -525,19 +681,42 @@ function populateCategorySelects() {
 }
 
 function updateCityDatalist(demands) {
-    const cities = [...new Set(demands.map(d => d.city).filter(Boolean))];
-    document.getElementById('cityOptions').innerHTML =
-        cities.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+    // Serbest metin yerine il/ilce secimi kullaniliyor; artik datalist gerekmiyor.
+}
+
+function populateLocationSelects() {
+    const formIl = document.getElementById('city');
+    const formIlce = document.getElementById('district');
+    const filterIl = document.getElementById('filterCity');
+    const filterIlce = document.getElementById('filterDistrict');
+
+    populateProvinceSelect(formIl, 'Seçiniz');
+    populateProvinceSelect(filterIl, 'Tüm İller');
+
+    formIl?.addEventListener('change', () => syncDistrictSelect(formIlce, formIl.value));
+    filterIl?.addEventListener('change', () => syncDistrictSelect(filterIlce, filterIl.value));
+}
+
+/**
+ * Formdaki il/ilce secimini tek city degerine cevirir: "Il / Ilce" veya "Il".
+ */
+function composeCityValue() {
+    const il = document.getElementById('city').value;
+    const ilce = document.getElementById('district').value;
+    if (!il) return null;
+    return ilce ? `${il} / ${ilce}` : il;
 }
 
 function updateActiveFiltersLabel() {
     const kw = document.getElementById('searchKeyword').value.trim();
     const cat = document.getElementById('filterCategory').value;
-    const city = document.getElementById('filterCity').value.trim();
+    const il = document.getElementById('filterCity').value;
+    const ilce = document.getElementById('filterDistrict').value;
     const parts = [];
     if (kw) parts.push(`arama: "${kw}"`);
     if (cat) parts.push(`kategori: ${cat}`);
-    if (city) parts.push(`şehir: ${city}`);
+    if (il) parts.push(`il: ${il}`);
+    if (ilce) parts.push(`ilçe: ${ilce}`);
     document.getElementById('activeFilters').textContent =
         parts.length ? `Aktif filtreler — ${parts.join(' · ')}` : 'Filtre uygulanmadı';
 }
@@ -546,6 +725,7 @@ function clearFilters() {
     document.getElementById('searchKeyword').value = '';
     document.getElementById('filterCategory').value = '';
     document.getElementById('filterCity').value = '';
+    syncDistrictSelect(document.getElementById('filterDistrict'), '');
     loadDemands();
 }
 
@@ -700,7 +880,8 @@ function renderOwnerOffers(listEl, offers, demandId) {
             </div>
             <p class="text-xs text-slate-600">${escapeHtml(o.description)}</p>
             <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                <span>@${escapeHtml(o.sellerName || ('Seller#' + o.sellerId))}</span>
+                <button type="button" onclick="openUserProfileModal(${o.sellerId})"
+                        class="text-left hover:text-indigo-600 hover:underline transition-colors">@${escapeHtml(o.sellerName || ('Seller#' + o.sellerId))}</button>
                 <span>${formatDate(o.createdAt)}</span>
             </div>
             <div class="mt-2 flex items-center gap-2">
@@ -713,7 +894,7 @@ function renderOwnerOffers(listEl, offers, demandId) {
                             class="flex-1 bg-white hover:bg-red-50 border border-red-200 text-red-600 text-[11px] font-semibold py-1.5 px-3 rounded-lg transition-colors">
                         Reddet
                     </button>` : ''}
-                <button type="button" onclick="messengerOpen = true; document.getElementById('messengerRoot').classList.remove('hidden'); openMessengerChat(${o.id})"
+                <button type="button" onclick="messengerOpen = true; document.getElementById('messengerRoot').classList.remove('hidden'); showActiveChat(${o.id})"
                         class="flex-1 bg-white hover:bg-indigo-50 border border-indigo-300 text-indigo-700 text-[11px] font-medium py-1.5 px-3 rounded-lg transition-colors">
                     Mesajlaş
                 </button>
@@ -832,6 +1013,7 @@ async function goToDemand(demandId) {
     document.getElementById('searchKeyword').value = '';
     document.getElementById('filterCategory').value = '';
     document.getElementById('filterCity').value = '';
+    syncDistrictSelect(document.getElementById('filterDistrict'), '');
     await loadDemands();
 
     const el = document.getElementById(`demand-card-${demandId}`);
@@ -882,10 +1064,13 @@ async function loadDemands() {
     const params = new URLSearchParams({ status: 'OPEN', size: '20' });
     const kw = document.getElementById('searchKeyword').value.trim();
     const cat = document.getElementById('filterCategory').value;
-    const city = document.getElementById('filterCity').value.trim();
+    const il = document.getElementById('filterCity').value;
+    const ilce = document.getElementById('filterDistrict').value;
     if (kw) params.set('keyword', kw);
     if (cat) params.set('category', cat);
-    if (city) params.set('city', city);
+    // Sehir kolonunda "Il / Ilce" biciminde saklanir; LIKE kismi eslesme ikisini de yakalar
+    if (ilce) params.set('city', ilce);
+    else if (il) params.set('city', il);
 
     try {
         const res = await fetch(`${API_BASE}?${params.toString()}`);
@@ -893,11 +1078,10 @@ async function loadDemands() {
         const page = await res.json();
 
         totalCountEl.textContent = `(${page.totalElements} açık talep)`;
-        updateCityDatalist(page.content || []);
 
         if (!page.content || page.content.length === 0) {
             emptyState.classList.remove('hidden');
-            emptyState.textContent = kw || cat || city
+            emptyState.textContent = kw || cat || il || ilce
                 ? 'Aramanıza uyan talep bulunamadı. Filtreleri değiştirmeyi deneyin.'
                 : 'Henüz talep bulunmuyor. İlk talebi siz açın!';
         } else {
@@ -945,7 +1129,8 @@ function renderDemands(demands) {
                     Bütçe: <b>${budget}</b>
                 </div>
                 <div class="flex items-center justify-between pt-1">
-                    <span>@${escapeHtml(d.userName || ('User#' + d.userId))}</span>
+                    <button type="button" onclick="openUserProfileModal(${d.userId})"
+                            class="text-left hover:text-indigo-600 hover:underline transition-colors">@${escapeHtml(d.userName || ('User#' + d.userId))}</button>
                     ${d.offerCount > 0
                         ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${d.offerCount} Teklif Geldi</span>`
                         : '<span class="text-[11px] text-slate-400">Henüz teklif yok</span>'}
@@ -977,7 +1162,7 @@ function renderDemands(demands) {
 }
 
 // ---- Talep oluşturma ----
-form.addEventListener('submit', async (e) => {
+form?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!currentUser) {
         openLoginModal('Talep açabilmek için giriş yapmalısınız.');
@@ -989,7 +1174,7 @@ form.addEventListener('submit', async (e) => {
         title: document.getElementById('title').value.trim() || null,
         rawText: document.getElementById('rawText').value.trim(),
         category: document.getElementById('category').value.trim(),
-        city: document.getElementById('city').value.trim() || null,
+        city: composeCityValue(),
         budgetMin: document.getElementById('budgetMin').value ? Number(document.getElementById('budgetMin').value) : null,
         budgetMax: document.getElementById('budgetMax').value ? Number(document.getElementById('budgetMax').value) : null,
         type: document.getElementById('type').value
@@ -1012,6 +1197,7 @@ form.addEventListener('submit', async (e) => {
 
         showMessage(`#${(await res.json()).id} numaralı talebiniz başarıyla oluşturuldu!`, 'success');
         form.reset();
+        syncDistrictSelect(document.getElementById('district'), '');
         loadDemands();
     } catch (err) {
         showMessage(`Hata: ${err.message}`, 'error');
@@ -1050,19 +1236,20 @@ function updateAuthUI() {
     const userMenu = document.getElementById('userMenu');
 
     if (currentUser) {
-        document.getElementById('welcomeText').textContent = `Hoş geldin, ${currentUser.name}`;
+        document.getElementById('welcomeName').textContent = currentUser.name;
         userMenu.classList.remove('hidden');
         userMenu.classList.add('flex');
         authButtons.classList.add('hidden');
-        demandForm.classList.remove('hidden');
-        loginRequiredPanel.classList.add('hidden');
+        demandForm?.classList.remove('hidden');
+        loginRequiredPanel?.classList.add('hidden');
     } else {
         userMenu.classList.add('hidden');
         userMenu.classList.remove('flex');
         authButtons.classList.remove('hidden');
-        demandForm.classList.add('hidden');
-        loginRequiredPanel.classList.remove('hidden');
+        demandForm?.classList.add('hidden');
+        loginRequiredPanel?.classList.remove('hidden');
     }
+    syncUserLabel();
 }
 
 async function initAuth() {
@@ -1143,12 +1330,11 @@ async function logout() {
     conversationsCache = [];
     updateMessengerBadge();
     messengerOpen = false;
-    messengerRoot.classList.add('hidden');
-    updateAuthUI();
+    messengerRoot.classList.add('hidden');    updateAuthUI();
     loadDemands();
 }
 
-loginForm.addEventListener('submit', async (e) => {
+loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('loginSubmitBtn');
     btn.disabled = true;
@@ -1184,7 +1370,7 @@ loginForm.addEventListener('submit', async (e) => {
     }
 });
 
-registerForm.addEventListener('submit', async (e) => {
+registerForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('registerSubmitBtn');
     btn.disabled = true;
@@ -1223,6 +1409,130 @@ registerForm.addEventListener('submit', async (e) => {
     }
 });
 
+// ---- Profil Düzenleme ----
+const profileModal = document.getElementById('profileModal');
+
+function openProfileModal() {
+    if (!currentUser) return;
+    document.getElementById('profName').value = currentUser.name || '';
+    document.getElementById('profPhone').value = currentUser.phone || '';
+    document.getElementById('profCurrentPassword').value = '';
+    document.getElementById('profNewPassword').value = '';
+    document.getElementById('profileEmailLabel').textContent = currentUser.email || '';
+    hideAuthMessage('profileMessage');
+    profileModal.classList.remove('hidden');
+}
+
+function closeProfileModal() {
+    profileModal.classList.add('hidden');
+}
+
+document.getElementById('profileForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser) return;
+    const btn = document.getElementById('profileSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Kaydediliyor...';
+    hideAuthMessage('profileMessage');
+
+    const fullName = document.getElementById('profName').value.trim();
+    const phone = document.getElementById('profPhone').value.trim();
+    const currentPassword = document.getElementById('profCurrentPassword').value;
+    const newPassword = document.getElementById('profNewPassword').value;
+
+    if (newPassword && !currentPassword) {
+        showAuthMessage('profileMessage', 'Hata: Şifre değiştirmek için mevcut şifrenizi girin.', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Kaydet';
+        return;
+    }
+
+    const payload = { fullName, phone: phone || null };
+    if (newPassword) {
+        payload.currentPassword = currentPassword;
+        payload.newPassword = newPassword;
+    }
+
+    try {
+        const res = await fetch(`${AUTH_API_BASE}/profile`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', ...authHeaders() },
+            body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => null);
+            throw new Error(errBody?.message || `HTTP ${res.status}`);
+        }
+
+        const updatedUser = await res.json();
+        saveSession(authToken, updatedUser);
+        updateAuthUI();
+        closeProfileModal();
+        showToast('Profiliniz güncellendi.');
+    } catch (err) {
+        showAuthMessage('profileMessage', `Hata: ${err.message}`, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Kaydet';
+    }
+});
+
+// ---- Kullanıcı Profili Vitrini ----
+const userProfileModal = document.getElementById('userProfileModal');
+
+async function openUserProfileModal(userId) {
+    try {
+        const [uRes, dRes] = await Promise.all([
+            fetch(`${AUTH_API_BASE}/users/${userId}`),
+            fetch(`${API_BASE}/user/${userId}`)
+        ]);
+        if (!uRes.ok || !dRes.ok) throw new Error(`HTTP ${!uRes.ok ? uRes.status : dRes.status}`);
+
+        const user = await uRes.json();
+        const demands = await dRes.json();
+
+        document.getElementById('upName').textContent = user.name || 'Bilinmeyen';
+        document.getElementById('upAvatar').textContent =
+            (user.name || '?').charAt(0).toUpperCase();
+        document.getElementById('upMemberSince').textContent =
+            user.createdAt ? formatDate(user.createdAt).split(' ')[0] : '—';
+        document.getElementById('upDemandCount').textContent = demands.length;
+
+        const listEl = document.getElementById('upDemandsList');
+        if (!demands.length) {
+            listEl.innerHTML = '<div class="text-slate-400 text-sm italic text-center py-6 bg-slate-50 rounded-lg">Bu kullanıcının yayında arama ilanı yok.</div>';
+        } else {
+            listEl.innerHTML = demands.map(d => `
+                <article class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <h4 class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(d.title || 'Başlıksız Talep')}</h4>
+                        <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${d.offerCount > 0 ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-500'}">
+                            ${d.offerCount} teklif
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1 line-clamp-2">${escapeHtml(d.rawText)}</p>
+                    <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>${escapeHtml(d.category)}${d.city ? ' · ' + escapeHtml(d.city) : ''}</span>
+                        <button type="button" onclick="closeUserProfileModal(); goToDemand(${d.id})"
+                                class="font-medium text-indigo-600 hover:text-indigo-800 transition-colors">
+                            İlana Git →
+                        </button>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        userProfileModal.classList.remove('hidden');
+    } catch (err) {
+        showToast(`Profil yüklenemedi: ${err.message}`);
+    }
+}
+
+function closeUserProfileModal() {
+    userProfileModal.classList.add('hidden');
+}
+
 // ---- Messenger Widget ----
 const messengerRoot = document.getElementById('messengerRoot');
 let messengerOpen = false;
@@ -1237,43 +1547,84 @@ function toggleMessenger() {
     messengerOpen = !messengerOpen;
     messengerRoot.classList.toggle('hidden', !messengerOpen);
     if (messengerOpen) {
+        syncUserLabel();
         showConversationList();
     }
 }
 
-let messengerTabArchived = false;
+function minimizeMessenger() {
+    // Paneli gizle; durum korunur, FAB üzerinden tekrar açılabilir
+    messengerRoot.classList.add('hidden');
+}
 
-function updateMessengerTabButtons(archived) {
-    const activeBtn = document.getElementById('msgTabActive');
-    const archBtn = document.getElementById('msgTabArchived');
-    activeBtn.classList.toggle('text-indigo-600', !archived);
-    activeBtn.classList.toggle('border-indigo-600', !archived);
-    activeBtn.classList.toggle('text-slate-400', archived);
-    activeBtn.classList.toggle('border-transparent', archived);
-    archBtn.classList.toggle('text-indigo-600', archived);
-    archBtn.classList.toggle('border-indigo-600', archived);
-    archBtn.classList.toggle('text-slate-400', !archived);
-    archBtn.classList.toggle('border-transparent', !archived);
+function closeMessenger() {
+    messengerOpen = false;
+    messengerOfferId = null;
+    messengerRoot.classList.add('hidden');
+}
+
+function closeMessenger() {
+    messengerOpen = false;
+    messengerOfferId = null;
+    messengerRoot.classList.add('hidden');
+}
+
+function syncUserLabel() {
+    const el = document.getElementById('messengerUserLabel');
+    if (!el) return;
+    el.textContent = currentUser ? currentUser.name : '';
+}
+
+let messengerTab = 'active';
+
+function updateMessengerTabButtons(tab) {
+    // Sekmeler net arka plan/cizgi ile ayrilir: aktif sekme beyaz zemin + indigo cizgi
+    document.querySelectorAll('#messengerPanel .msg-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-white', isActive);
+        btn.classList.toggle('text-indigo-700', isActive);
+        btn.classList.toggle('border-indigo-600', isActive);
+        btn.classList.toggle('text-slate-500', !isActive);
+        btn.classList.toggle('border-transparent', !isActive);
+    });
+}
+
+/**
+ * Görünüm izolasyonu: liste ve sohbet modları asla aynı anda görünmez.
+ */
+function setWidgetMode(mode) {
+    const listView = document.getElementById('conversationListView');
+    const chatView = document.getElementById('activeChatView');
+    const isList = mode === 'list';
+    listView.classList.toggle('hidden', !isList);
+    listView.classList.toggle('flex', isList);
+    listView.classList.toggle('flex-col', isList);
+    chatView.classList.toggle('hidden', isList);
+    chatView.classList.toggle('flex', !isList);
 }
 
 function showConversationList() {
     messengerOfferId = null;
-    showConversationTab(messengerTabArchived);
+    activeChatToken++; // bekleyen sohbet yüklemelerini iptal et
+    setWidgetMode('list');
+    document.getElementById('messengerBackBtn').classList.add('hidden');
+    document.getElementById('messengerTitle').textContent =
+        messengerTab === 'requests' ? 'Gelen İstekler' : 'Mesajlar';
+    showConversationTab(messengerTab);
 }
 
-function showConversationTab(archived) {
-    messengerTabArchived = archived;
-    updateMessengerTabButtons(archived);
-
+function showConversationTab(tab) {
+    messengerTab = tab;
+    updateMessengerTabButtons(tab);
+    setWidgetMode('list');
     messengerOfferId = null;
     document.getElementById('messengerBackBtn').classList.add('hidden');
-    document.getElementById('messengerTitle').textContent = 'Mesajlar';
-    document.getElementById('conversationListView').classList.remove('hidden');
-    document.getElementById('conversationListView').classList.add('flex', 'flex-col');
-    document.getElementById('messengerChatView').classList.add('hidden');
-    document.getElementById('messengerActions').classList.add('hidden');
+    document.getElementById('messengerTitle').textContent =
+        tab === 'requests' ? 'Gelen İstekler' : 'Mesajlar';
     document.getElementById('chatReadOnlyBanner').classList.add('hidden');
-    loadConversations(archived);
+    document.getElementById('messengerForm').classList.add('hidden');
+    document.getElementById('messengerError').classList.add('hidden');
+    loadConversations(tab);
 }
 
 async function refreshConversations() {
@@ -1292,22 +1643,67 @@ async function refreshConversations() {
     return conversationsCache;
 }
 
-async function loadConversations(archivedTab = messengerTabArchived) {
-    const listEl = document.getElementById('conversationListView');
+async function loadConversations(tab = messengerTab) {
+    const listEl = document.getElementById('conversationScroll');
     listEl.innerHTML = '<div class="text-slate-400 text-xs text-center py-8">Konuşmalar yükleniyor...</div>';
     const convs = await refreshConversations();
-    const filtered = convs.filter(c => c.archived === archivedTab);
+
+    updateRequestsBadge(convs);
+
+    let filtered;
+    if (tab === 'requests') {
+        filtered = convs.filter(c => c.myRole === 'BUYER' && c.contactStatus === 'PENDING');
+    } else if (tab === 'archived') {
+        filtered = convs.filter(c => c.archived);
+    } else {
+        filtered = convs.filter(c => !c.archived && !(c.myRole === 'BUYER' && c.contactStatus === 'PENDING'));
+    }
 
     if (!filtered.length) {
-        const hint = archivedTab
-            ? 'Arşivde konuşma yok.<br>Sohbet içinden "Sohbeti Arşivle" ile taşıyabilirsiniz.'
-            : 'Henüz konuşmanız yok.<br>Teklif kabul ettiğinizde veya teklifiniz kabul edildiğinde sohbet burada görünür.';
-        listEl.innerHTML = `<div class="text-slate-400 text-xs italic text-center py-10 px-4">${hint}</div>`;
+        const hints = {
+            active: 'Henüz aktif konuşmanız yok.<br>Onayladığınız teklif sohbetleri burada görünür.',
+            requests: 'Bekleyen kontak isteği yok.<br>Satıcılar teklif verdikünde burada listelenir.',
+            archived: 'Arşivde konuşma yok.<br>Sohbet içinden arşive taşıyabilirsiniz.'
+        };
+        listEl.innerHTML = `<div class="text-slate-400 text-xs italic text-center py-10 px-4">${hints[tab]}</div>`;
+        return;
+    }
+
+    if (tab === 'requests') {
+        listEl.innerHTML = filtered.map(c => `
+            <div class="px-4 py-3 border-b border-slate-100">
+                <div class="flex items-start gap-3">
+                    <span class="shrink-0 w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold">
+                        ${escapeHtml((c.otherPartyName || '?').charAt(0).toUpperCase())}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <b class="text-sm text-slate-800 truncate">${escapeHtml(c.otherPartyName || 'Bilinmeyen')}</b>
+                            <b class="text-sm text-indigo-600 shrink-0">${formatMoney(c.price)}</b>
+                        </div>
+                        <div class="text-[11px] text-indigo-500 truncate">${escapeHtml(c.demandTitle)}</div>
+                        <blockquote class="mt-1.5 text-xs text-slate-600 bg-slate-50 border-l-2 border-indigo-300 pl-2 py-1 rounded-r">
+                            "${escapeHtml(c.contactTemplate || '')}"
+                        </blockquote>
+                        <div class="mt-2 flex items-center gap-2">
+                            <button type="button" onclick="respondToContact(${c.offerId}, true)"
+                                    class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                                İsteği Kabul Et
+                            </button>
+                            <button type="button" onclick="respondToContact(${c.offerId}, false)"
+                                    class="flex-1 bg-white hover:bg-red-50 border border-red-200 text-red-600 text-[11px] font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                                Reddet / İlgilenmiyorum
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `).join('');
         return;
     }
 
     listEl.innerHTML = filtered.map(c => `
-        <button type="button" onclick="openMessengerChat(${c.offerId})"
+        <button type="button" onclick="showActiveChat(${c.offerId})"
                 class="w-full text-left px-4 py-3 hover:bg-indigo-50 transition-colors flex items-start gap-3 ${c.archived ? 'opacity-70' : ''}">
             <span class="shrink-0 w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-sm font-bold">
                 ${escapeHtml((c.otherPartyName || '?').charAt(0).toUpperCase())}
@@ -1316,6 +1712,7 @@ async function loadConversations(archivedTab = messengerTabArchived) {
                 <span class="flex items-center justify-between gap-2">
                     <b class="text-sm text-slate-800 truncate">${escapeHtml(c.otherPartyName || 'Bilinmeyen')}</b>
                     <span class="flex items-center gap-1 shrink-0">
+                        ${c.myRole === 'SELLER' && c.contactStatus === 'PENDING' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">Onay Bekliyor</span>' : ''}
                         ${c.reopenRequestPending && !c.reopenRequestByMe ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700">İstek!</span>' : ''}
                         ${renderOfferStatusBadge(c.offerStatus)}
                     </span>
@@ -1329,61 +1726,123 @@ async function loadConversations(archivedTab = messengerTabArchived) {
     `).join('');
 }
 
-async function openMessengerChat(offerId) {
-    messengerOfferId = offerId;
+function updateRequestsBadge(convs) {
+    const badge = document.getElementById('requestsBadge');
+    const count = convs.filter(c => c.myRole === 'BUYER' && c.contactStatus === 'PENDING').length;
+    if (count > 0) {
+        badge.textContent = count;
+        badge.classList.remove('hidden');
+    } else {
+        badge.classList.add('hidden');
+    }
+}
+
+/**
+ * Sohbet açılmadan önceki tüm DOM kalıntılarını sıfırla (state izolasyonu).
+ */
+function resetChatDom() {
+    document.getElementById('messengerMessages').innerHTML = '';
+    const input = document.getElementById('messengerInput');
+    if (input) input.value = '';
     hideMessengerError();
+    // banner kalıntıları
+    ['chatReadOnlyBanner', 'contactTemplateQuote', 'reopenPendingNote', 'reopenIncomingNote',
+     'reopenBtns', 'contactBtns', 'btnSendReopen', 'btnApproveReopen', 'btnRejectReopen',
+     'btnApproveContact', 'btnRejectContact'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
+    document.getElementById('chatReadOnlyText').textContent = '';
+    document.getElementById('messengerForm').classList.add('hidden');
+}
+
+async function showActiveChat(offerId) {
+    // Tekil sohbet: aynı sohbet zaten açıksa tekrar yükleme
+    if (messengerOfferId === offerId &&
+        !document.getElementById('activeChatView').classList.contains('hidden')) {
+        return;
+    }
+    messengerOfferId = offerId;
+    activeChatToken++; // bekleyen bayat mesaj yanıtlarını geçersiz kıl
+
+    setWidgetMode('chat');
+    resetChatDom(); // önceki konuşmanın DOM'unu tamamen temizle
     document.getElementById('messengerBackBtn').classList.remove('hidden');
     document.getElementById('messengerTitle').textContent = `Teklif #${offerId}`;
-    document.getElementById('conversationListView').classList.add('hidden');
-    document.getElementById('conversationListView').classList.remove('flex', 'flex-col');
-    const chatView = document.getElementById('messengerChatView');
-    chatView.classList.remove('hidden');
-    chatView.classList.add('flex');
 
     const conv = conversationsCache.find(c => c.offerId === offerId);
+
+    // Özet şeridi
+    document.getElementById('chatSummaryDemand').textContent =
+        conv ? `${conv.demandTitle}` : 'Bilgi yükleniyor...';
+    const metaEl = document.getElementById('chatSummaryMeta');
+    if (conv?.otherPartyId) {
+        metaEl.innerHTML = `Teklif #${offerId}${conv?.price != null ? ' · ' + formatMoney(conv.price) : ''} · <button type="button" onclick="openUserProfileModal(${conv.otherPartyId})" class="font-medium text-indigo-500 hover:text-indigo-700 hover:underline">${escapeHtml(conv.otherPartyName)}</button>`;
+    } else {
+        metaEl.textContent = `Teklif #${offerId}`;
+    }
     applyContactInfo(conv);
+
     renderChatActions(conv);
 
     await loadMessengerMessages();
 }
 
 function renderChatActions(conv) {
-    const actionsEl = document.getElementById('messengerActions');
     const cancelBtn = document.getElementById('btnCancelOffer');
-    const acceptBtn = document.getElementById('btnAcceptOffer');
-    const rejectBtn = document.getElementById('btnRejectOffer');
     const archiveBtn = document.getElementById('btnArchiveChat');
 
     const finalized = conv && ['CANCELLED', 'REJECTED', 'COMPLETED'].includes(conv.offerStatus);
+    const contactPending = conv && conv.contactStatus === 'PENDING';
     const locked = finalized || (conv && conv.archived);
     const isPending = conv && conv.offerStatus === 'PENDING';
 
     cancelBtn.classList.toggle('hidden', !(conv?.myRole === 'SELLER' && isPending));
-    acceptBtn.classList.toggle('hidden', !(conv?.myRole === 'BUYER' && isPending));
-    rejectBtn.classList.toggle('hidden', !(conv?.myRole === 'BUYER' && isPending));
+    archiveBtn.classList.toggle('hidden', !conv);
 
-    archiveBtn.textContent = conv?.archived ? 'Arşivden Çıkar' : 'Sohbeti Arşivle';
-    actionsEl.classList.toggle('hidden', !conv);
-
-    updateChatReadOnlyState(locked, finalized, conv);
+    updateFooterState(locked, finalized, conv, contactPending);
 }
 
-function updateChatReadOnlyState(locked, finalized, conv) {
+/**
+ * Alt bölüm: onay bekliyorsa aksiyon/banner, onaylıysa giriş alanı.
+ */
+function updateFooterState(locked, finalized, conv, contactPending) {
     const banner = document.getElementById('chatReadOnlyBanner');
-    banner.classList.toggle('hidden', !locked);
-    document.getElementById('messengerForm').classList.toggle('hidden', locked);
+    const form = document.getElementById('messengerForm');
 
-    if (!locked) return;
+    const inputLocked = locked || contactPending;
+    banner.classList.toggle('hidden', !inputLocked);
+    form.classList.toggle('hidden', inputLocked);
 
-    document.getElementById('chatReadOnlyText').textContent = finalized
-        ? 'Bu teklif sonlandırıldı. Sohbet salt-okunur olarak arşive alındı.'
-        : 'Bu sohbet arşivde. Mesajlaşmak için yeniden iletişim isteği gönderebilirsiniz.';
+    if (!inputLocked) return;
+
+    if (contactPending) {
+        document.getElementById('chatReadOnlyText').textContent =
+            conv?.myRole === 'SELLER'
+                ? 'Karşı tarafın mesaj isteğinizi onaylaması bekleniyor...'
+                : 'Bu satıcı ilk temas isteği gönderdi. Onaylarsanız serbest sohbet açılır.';
+        const quote = document.getElementById('contactTemplateQuote');
+        quote.textContent = `"${conv?.contactTemplate || ''}"`;
+        quote.classList.remove('hidden');
+
+        document.getElementById('contactBtns').classList.remove('hidden');
+        document.getElementById('contactBtns').classList.add('flex');
+        document.getElementById('btnApproveContact').classList.toggle('hidden', conv?.myRole !== 'BUYER');
+        document.getElementById('btnRejectContact').classList.toggle('hidden', conv?.myRole !== 'BUYER');
+    } else {
+        document.getElementById('contactBtns').classList.add('hidden');
+        document.getElementById('contactTemplateQuote').classList.add('hidden');
+        document.getElementById('chatReadOnlyText').textContent = finalized
+            ? 'Bu teklif sonlandırıldı. Sohbet salt-okunur olarak arşive alındı.'
+            : 'Bu sohbet arşivde. Mesajlaşmak için yeniden iletişim isteği gönderebilirsiniz.';
+    }
 
     const pendingByOther = conv?.reopenRequestPending && !conv.reopenRequestByMe;
     const pendingByMe = conv?.reopenRequestPending && conv.reopenRequestByMe;
 
     document.getElementById('reopenBtns').classList.remove('hidden');
-    document.getElementById('btnSendReopen').classList.toggle('hidden', !!conv?.reopenRequestPending);
+    document.getElementById('reopenBtns').classList.add('flex');
+    document.getElementById('btnSendReopen').classList.toggle('hidden', !!conv?.reopenRequestPending || !!contactPending);
     document.getElementById('reopenPendingNote').classList.toggle('hidden', !pendingByMe);
     document.getElementById('reopenIncomingNote').classList.toggle('hidden', !pendingByOther);
     document.getElementById('btnApproveReopen').classList.toggle('hidden', !pendingByOther);
@@ -1402,7 +1861,7 @@ async function sendReopenRequest() {
             throw new Error(errBody?.message || `HTTP ${res.status}`);
         }
         await refreshConversations();
-        openMessengerChat(messengerOfferId);
+        showActiveChat(messengerOfferId);
         showToast('Yeniden iletişim isteğiniz karşı tarafa gönderildi.');
     } catch (err) {
         showMessengerError(`İstek gönderilemedi: ${err.message}`);
@@ -1422,17 +1881,45 @@ async function respondReopenRequest(approve) {
         }
         showToast(approve ? 'İstek onaylandı, sohbet yeniden aktif!' : 'İstek reddedildi.');
         await refreshConversations();
-        messengerTabArchived = false;
-        updateMessengerTabButtons(false);
-        openMessengerChat(messengerOfferId);
+        messengerTab = 'active';
+        updateMessengerTabButtons('active');
+        showActiveChat(messengerOfferId);
     } catch (err) {
         showMessengerError(`İşlem başarısız: ${err.message}`);
     }
 }
 
-document.getElementById('btnSendReopen').addEventListener('click', sendReopenRequest);
-document.getElementById('btnApproveReopen').addEventListener('click', () => respondReopenRequest(true));
-document.getElementById('btnRejectReopen').addEventListener('click', () => respondReopenRequest(false));
+document.getElementById('btnSendReopen')?.addEventListener('click', sendReopenRequest);
+document.getElementById('btnApproveReopen')?.addEventListener('click', () => respondReopenRequest(true));
+document.getElementById('btnRejectReopen')?.addEventListener('click', () => respondReopenRequest(false));
+
+async function respondToContact(offerId, approve) {
+    try {
+        const res = await fetch(`${OFFERS_API_BASE}/${offerId}/contact?approve=${approve}`, {
+            method: 'PATCH',
+            headers: authHeaders()
+        });
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => null);
+            throw new Error(errBody?.message || `HTTP ${res.status}`);
+        }
+        showToast(approve ? 'İstek kabul edildi, sohbet aktif!' : 'İstek reddedildi ve arşive taşındı.');
+        await refreshConversations();
+        if (!messengerOpen) return;
+        messengerTab = approve ? 'active' : 'requests';
+        updateMessengerTabButtons(messengerTab);
+        if (approve) {
+            showActiveChat(offerId);
+        } else {
+            showConversationTab('requests');
+        }
+    } catch (err) {
+        showMessengerError(`İşlem başarısız: ${err.message}`);
+    }
+}
+
+document.getElementById('btnApproveContact')?.addEventListener('click', () => respondToContact(messengerOfferId, true));
+document.getElementById('btnRejectContact')?.addEventListener('click', () => respondToContact(messengerOfferId, false));
 
 async function handleChatAction(status, confirmText) {
     if (!messengerOfferId || !currentUser) return;
@@ -1452,10 +1939,10 @@ async function handleChatAction(status, confirmText) {
         if (['CANCELLED', 'REJECTED', 'COMPLETED'].includes(conv?.offerStatus)) {
             // Konusmayi arsive tasi; sohbet salt-okunur olarak acik kalsin
             await setConversationArchived(true);
-            messengerTabArchived = true;
-            updateMessengerTabButtons(true);
+            messengerTab = 'archived';
+            updateMessengerTabButtons('archived');
         }
-        openMessengerChat(messengerOfferId);
+        showActiveChat(messengerOfferId);
     } catch (err) {
         showMessengerError(`İşlem başarısız: ${err.message}`);
     }
@@ -1474,27 +1961,21 @@ async function setConversationArchived(archived) {
     await refreshConversations();
 }
 
-document.getElementById('btnCancelOffer').addEventListener('click',
+document.getElementById('btnCancelOffer')?.addEventListener('click',
     () => handleChatAction('CANCELLED', 'Teklifinizi geri çekmek istediğinize emin misiniz?'));
-document.getElementById('btnAcceptOffer').addEventListener('click',
-    () => handleChatAction('ACCEPTED', 'Bu teklifi kabul etmek istediğinize emin misiniz? Diğer bekleyen teklifler reddedilecek.'));
-document.getElementById('btnRejectOffer').addEventListener('click',
-    () => handleChatAction('REJECTED', 'Bu teklifi reddetmek istediğinize emin misiniz?'));
-document.getElementById('btnArchiveChat').addEventListener('click', async () => {
+document.getElementById('btnArchiveChat')?.addEventListener('click', async () => {
     try {
-        await setConversationArchived(!messengerTabArchived);
-        messengerTabArchived = !messengerTabArchived;
-        updateMessengerTabButtons(messengerTabArchived);
-        openMessengerChat(messengerOfferId);
+        const willArchive = messengerTab !== 'archived';
+        await setConversationArchived(willArchive);
+        messengerTab = willArchive ? 'archived' : 'active';
+        updateMessengerTabButtons(messengerTab);
+        showActiveChat(messengerOfferId);
     } catch (err) {
         showMessengerError(`Arşivleme başarısız: ${err.message}`);
     }
 });
 
 function applyContactInfo(conv) {
-    document.getElementById('messengerChatTitle').textContent =
-        conv ? `${conv.otherPartyName} — ${conv.demandTitle}` : 'Karşı taraf yükleniyor...';
-
     const waBtn = document.getElementById('whatsappBtn');
     const callBtn = document.getElementById('callBtn');
     const phone = conv?.otherPartyPhone;
@@ -1514,18 +1995,23 @@ function applyContactInfo(conv) {
     }
 }
 
+let activeChatToken = 0;
+
 async function loadMessengerMessages() {
     const container = document.getElementById('messengerMessages');
+    const token = ++activeChatToken; // tekil sohbet: bayat yanitlari engelle
     container.innerHTML = '<div class="text-slate-400 text-xs text-center my-auto">Sohbet yükleniyor...</div>';
 
     try {
         const res = await fetch(`${OFFERS_API_BASE}/${messengerOfferId}/messages`, { headers: authHeaders() });
+        if (token !== activeChatToken) return; // bu arada baska sohbete gecildi
         if (!res.ok) {
             const errBody = await res.json().catch(() => null);
             throw new Error(errBody?.message || `HTTP ${res.status}`);
         }
         renderChatMessages(await res.json(), container);
     } catch (err) {
+        if (token !== activeChatToken) return;
         container.innerHTML = '';
         showMessengerError(`Mesajlar yüklenemedi: ${err.message}`);
     }
@@ -1550,7 +2036,7 @@ function renderChatMessages(messages, container) {
     container.scrollTop = container.scrollHeight;
 }
 
-document.getElementById('messengerForm').addEventListener('submit', async (e) => {
+document.getElementById('messengerForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!currentUser) {
         messengerRoot.classList.add('hidden');
@@ -1640,7 +2126,7 @@ async function openChatModal(offerId, sellerId, demandId) {
             lastMessageTime: null
         });
     }
-    await openMessengerChat(offerId);
+    await showActiveChat(offerId);
 }
 
 // ---- Teklif listesi (açılır-kapanır) ----
@@ -1695,7 +2181,8 @@ function renderOffers(listEl, offers, demandId) {
             </div>
             <p class="text-xs text-slate-600">${escapeHtml(o.description)}</p>
             <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-                <span>@${escapeHtml(o.sellerName || ('Seller#' + o.sellerId))}</span>
+                <button type="button" onclick="openUserProfileModal(${o.sellerId})"
+                        class="text-left hover:text-indigo-600 hover:underline transition-colors">@${escapeHtml(o.sellerName || ('Seller#' + o.sellerId))}</button>
                 <span>${formatDate(o.createdAt)}</span>
             </div>
             ${canChat ? `
@@ -1743,14 +2230,31 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         closeOfferModal();
         closeAuthModals();
+        closeProfileModal();
+        closeUserProfileModal();
         if (messengerOpen) toggleMessenger();
     }
 });
 
-offerForm.addEventListener('submit', async (e) => {
+function selectTemplate(btn) {
+    document.querySelectorAll('#templatePicker button').forEach(b => {
+        b.classList.remove('border-indigo-600', 'bg-indigo-50', 'text-indigo-700', 'font-semibold');
+        b.classList.add('border-slate-300', 'bg-white');
+    });
+    btn.classList.add('border-indigo-600', 'bg-indigo-50', 'text-indigo-700', 'font-semibold');
+    btn.classList.remove('border-slate-300', 'bg-white');
+    document.getElementById('selectedTemplate').value = btn.dataset.template;
+}
+
+offerForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!currentUser) {
         openLoginModal('Teklif verebilmek için giriş yapmalısınız.');
+        return;
+    }
+    const selectedTemplate = document.getElementById('selectedTemplate').value;
+    if (!selectedTemplate) {
+        showOfferMessage('Lütfen bir hızlı temas şablonu seçin. Serbest sohbet, alıcı onayından sonra açılır.', 'error');
         return;
     }
     const submitBtn = document.getElementById('offerSubmitBtn');
@@ -1758,7 +2262,8 @@ offerForm.addEventListener('submit', async (e) => {
         demandId: Number(document.getElementById('offerDemandId').value),
         sellerId: currentUser.id,
         price: Number(document.getElementById('offerPrice').value),
-        description: document.getElementById('offerDescription').value.trim()
+        description: document.getElementById('offerDescription').value.trim(),
+        contactTemplate: selectedTemplate
     };
 
     submitBtn.disabled = true;
@@ -1842,18 +2347,17 @@ function escapeHtml(str) {
 }
 
 let searchDebounceTimer = null;
-document.getElementById('searchKeyword').addEventListener('input', () => {
+document.getElementById('searchKeyword')?.addEventListener('input', () => {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = setTimeout(loadDemands, 300);
 });
-document.getElementById('filterCity').addEventListener('input', () => {
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = setTimeout(loadDemands, 300);
-});
-document.getElementById('filterCategory').addEventListener('change', loadDemands);
+document.getElementById('filterCity')?.addEventListener('change', loadDemands);
+document.getElementById('filterDistrict')?.addEventListener('change', loadDemands);
+document.getElementById('filterCategory')?.addEventListener('change', loadDemands);
 
 document.addEventListener('DOMContentLoaded', () => {
     populateCategorySelects();
+    populateLocationSelects();
     initAuth();
     loadDemands();
 });

@@ -52,6 +52,18 @@ public class Offer {
     @Column(nullable = false)
     private OfferStatus status;
 
+    /**
+     * Saticinin teklif ile birlikte sectigi hizli temas sablonu (ilk mesaj).
+     */
+    @Column(columnDefinition = "text")
+    private String contactTemplate;
+
+    /**
+     * Ilk temas istegi durumu: PENDING (alici onayi bekleniyor) | APPROVED | REJECTED.
+     * Eski kayitlarda null -> onaylanmis sayilir.
+     */
+    private String contactStatus;
+
     @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
 

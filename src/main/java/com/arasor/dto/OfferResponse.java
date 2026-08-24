@@ -33,5 +33,9 @@ public class OfferResponse {
 
     private OfferStatus status;
 
+    private String contactStatus;
+
+    private String contactTemplate;
+
     private LocalDateTime createdAt;
 }

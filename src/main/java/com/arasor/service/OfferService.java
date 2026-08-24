@@ -3,14 +3,18 @@ package com.arasor.service;
 import com.arasor.dto.MyOfferResponse;
 import com.arasor.dto.OfferCreateRequest;
 import com.arasor.dto.OfferResponse;
+import com.arasor.entity.ConversationState;
 import com.arasor.entity.Demand;
+import com.arasor.entity.Message;
 import com.arasor.entity.Offer;
 import com.arasor.entity.User;
 import com.arasor.enums.DemandStatus;
 import com.arasor.enums.OfferStatus;
 import com.arasor.exception.BadRequestException;
 import com.arasor.exception.ResourceNotFoundException;
+import com.arasor.repository.ConversationStateRepository;
 import com.arasor.repository.DemandRepository;
+import com.arasor.repository.MessageRepository;
 import com.arasor.repository.OfferRepository;
 import com.arasor.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,15 +23,27 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 public class OfferService {
 
+    /**
+     * Saticinin ilk temas icin secebilecegi hazir hizli sablonlar.
+     */
+    public static final Set<String> CONTACT_TEMPLATES = Set.of(
+            "Hâlâ arıyor musunuz? Elimde mevcut.",
+            "Fiyatta anlaşırsak yardımcı olabilirim.",
+            "Detaylar ve ürün durumu için görüşebiliriz."
+    );
+
     private final OfferRepository offerRepository;
     private final DemandRepository demandRepository;
     private final UserRepository userRepository;
     private final DemandService demandService;
+    private final MessageRepository messageRepository;
+    private final ConversationStateRepository conversationStateRepository;
 
     @Transactional
     public OfferResponse createOffer(OfferCreateRequest request) {
@@ -43,6 +59,10 @@ public class OfferService {
             throw new BadRequestException("Kendi ilanınıza teklif veremezsiniz!");
         }
 
+        if (request.getContactTemplate() == null || !CONTACT_TEMPLATES.contains(request.getContactTemplate())) {
+            throw new BadRequestException("Geçersiz hızlı temas şablonu");
+        }
+
         Offer offer = Offer.builder()
                 .demand(demand)
                 .seller(seller)
@@ -50,9 +70,21 @@ public class OfferService {
                 .description(request.getDescription())
                 .imageUrl(request.getImageUrl())
                 .status(OfferStatus.PENDING)
+                .contactTemplate(request.getContactTemplate())
+                .contactStatus("PENDING")
                 .build();
 
-        return toResponse(offerRepository.save(offer));
+        Offer saved = offerRepository.save(offer);
+
+        // Hizli sablon, saticidan gelen ilk mesaj olarak kaydedilir; serbest sohbet
+        // yalnizca alici kontak istegini onayladiktan sonra acilir.
+        messageRepository.save(Message.builder()
+                .offer(saved)
+                .sender(seller)
+                .content("[Hızlı Şablon] " + request.getContactTemplate())
+                .build());
+
+        return toResponse(saved);
     }
 
     /**
@@ -169,6 +201,54 @@ public class OfferService {
                 .toList();
     }
 
+    /**
+     * Alici (talep sahibi) gelen ilk temas istegini onaylar/reddeder.
+     * Onay: her iki taraf icin sohbet acilir, arsivler kaldirilir.
+     * Red: istek kapanir ve konusma iki tarafta da arsive atilir (satici tekrar yazamaz).
+     */
+    @Transactional
+    public OfferResponse respondToContact(Long offerId, Long buyerId, boolean approve) {
+        if (buyerId == null) {
+            throw new BadRequestException("Bu işlem için giriş yapmalısınız");
+        }
+
+        Offer offer = offerRepository.findById(offerId)
+                .orElseThrow(() -> new ResourceNotFoundException("Offer", offerId));
+        Demand demand = offer.getDemand();
+
+        if (!demand.getUser().getId().equals(buyerId)) {
+            throw new BadRequestException("Yalnızca talebin sahibi kontak isteğine yanıt verebilir");
+        }
+        if (!"PENDING".equals(offer.getContactStatus())) {
+            throw new BadRequestException("Bu kontak isteği zaten sonuçlanmış: " + offer.getContactStatus());
+        }
+
+        offer.setContactStatus(approve ? "APPROVED" : "REJECTED");
+        Offer saved = offerRepository.save(offer);
+
+        Long sellerId = saved.getSeller().getId();
+        Long demandOwnerId = demand.getUser().getId();
+        if (approve) {
+            setArchivedState(offerId, sellerId, false);
+            setArchivedState(offerId, demandOwnerId, false);
+        } else {
+            setArchivedState(offerId, sellerId, true);
+            setArchivedState(offerId, demandOwnerId, true);
+        }
+
+        return toResponse(saved);
+    }
+
+    private void setArchivedState(Long offerId, Long userId, boolean archived) {
+        ConversationState state = conversationStateRepository.findByUserIdAndOfferId(userId, offerId)
+                .orElseGet(() -> ConversationState.builder()
+                        .userId(userId)
+                        .offerId(offerId)
+                        .build());
+        state.setArchived(archived);
+        conversationStateRepository.save(state);
+    }
+
     private OfferResponse toResponse(Offer offer) {
         User seller = offer.getSeller();
         return OfferResponse.builder()
@@ -181,6 +261,8 @@ public class OfferService {
                 .description(offer.getDescription())
                 .imageUrl(offer.getImageUrl())
                 .status(offer.getStatus())
+                .contactStatus(offer.getContactStatus())
+                .contactTemplate(offer.getContactTemplate())
                 .createdAt(offer.getCreatedAt())
                 .build();
     }

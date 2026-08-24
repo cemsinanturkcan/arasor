@@ -66,6 +66,18 @@ public class OfferController {
         return ResponseEntity.ok(offerService.updateOfferStatus(id, status, currentUserId));
     }
 
+    /**
+     * Alici gelen ilk temas istegini onaylar/reddeder.
+     */
+    @PatchMapping("/{id}/contact")
+    public ResponseEntity<OfferResponse> respondToContact(
+            @PathVariable Long id,
+            @RequestParam boolean approve,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Long currentUserId = authService.getUserId(authorization);
+        return ResponseEntity.ok(offerService.respondToContact(id, currentUserId, approve));
+    }
+
     @GetMapping("/mine")
     public ResponseEntity<List<MyOfferResponse>> getMyOffers(
             @RequestHeader(value = "Authorization", required = false) String authorization) {

@@ -88,6 +88,18 @@ public class DemandService {
                 .toList();
     }
 
+    /**
+     * Herkese acik vitrin: kullanicinin acik (OPEN) arama talepleri.
+     */
+    @Transactional(readOnly = true)
+    public List<DemandResponse> getOpenDemandsByUser(Long userId) {
+        List<Demand> demands = demandRepository.findByUserIdAndStatusOrderByCreatedAtDesc(userId, DemandStatus.OPEN);
+        Map<Long, Long> counts = countOffersByDemandIds(demands);
+        return demands.stream()
+                .map(demand -> toResponse(demand, counts.getOrDefault(demand.getId(), 0L).intValue()))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public DemandResponse getDemandById(Long id) {
         Demand demand = getDemandEntity(id);

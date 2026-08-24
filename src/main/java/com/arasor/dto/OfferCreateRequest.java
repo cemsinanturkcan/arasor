@@ -27,5 +27,8 @@ public class OfferCreateRequest {
     @NotBlank(message = "Açıklama boş olamaz")
     private String description;
 
+    @NotBlank(message = "Hızlı temas şablonu seçmelisiniz")
+    private String contactTemplate;
+
     private String imageUrl;
 }
