@@ -4,6 +4,7 @@ import com.arasor.dto.DemandCreateRequest;
 import com.arasor.dto.DemandResponse;
 import com.arasor.enums.DemandStatus;
 import com.arasor.enums.DemandType;
+import com.arasor.service.AuthService;
 import com.arasor.service.DemandService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,9 +17,12 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/demands")
@@ -26,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class DemandController {
 
     private final DemandService demandService;
+    private final AuthService authService;
 
     @PostMapping
     public ResponseEntity<DemandResponse> createDemand(@Valid @RequestBody DemandCreateRequest request) {
@@ -35,13 +40,21 @@ public class DemandController {
 
     @GetMapping
     public ResponseEntity<Page<DemandResponse>> getDemands(
+            @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String city,
             @RequestParam(required = false) DemandType type,
             @RequestParam(required = false) DemandStatus status,
             Pageable pageable) {
-        Page<DemandResponse> page = demandService.getDemands(category, city, type, status, pageable);
+        Page<DemandResponse> page = demandService.getDemands(keyword, category, city, type, status, pageable);
         return ResponseEntity.ok(page);
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<List<DemandResponse>> getMyDemands(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Long currentUserId = authService.getUserId(authorization);
+        return ResponseEntity.ok(demandService.getDemandsByUser(currentUserId));
     }
 
     @GetMapping("/{id}")

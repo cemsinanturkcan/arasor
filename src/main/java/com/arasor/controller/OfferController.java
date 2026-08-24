@@ -2,8 +2,10 @@ package com.arasor.controller;
 
 import com.arasor.dto.MessageRequest;
 import com.arasor.dto.MessageResponse;
+import com.arasor.dto.MyOfferResponse;
 import com.arasor.dto.OfferCreateRequest;
 import com.arasor.dto.OfferResponse;
+import com.arasor.enums.OfferStatus;
 import com.arasor.service.AuthService;
 import com.arasor.service.MessageService;
 import com.arasor.service.OfferService;
@@ -12,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -49,6 +52,25 @@ public class OfferController {
     @PutMapping("/{id}/accept")
     public ResponseEntity<OfferResponse> acceptOffer(@PathVariable Long id, @RequestParam Long userId) {
         return ResponseEntity.ok(offerService.acceptOffer(id, userId));
+    }
+
+    /**
+     * Teklif durumu guncelleme (satici: CANCELLED, alici: ACCEPTED/REJECTED).
+     */
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<OfferResponse> updateStatus(
+            @PathVariable Long id,
+            @RequestParam OfferStatus status,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Long currentUserId = authService.getUserId(authorization);
+        return ResponseEntity.ok(offerService.updateOfferStatus(id, status, currentUserId));
+    }
+
+    @GetMapping("/mine")
+    public ResponseEntity<List<MyOfferResponse>> getMyOffers(
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Long currentUserId = authService.getUserId(authorization);
+        return ResponseEntity.ok(offerService.getMyOffers(currentUserId));
     }
 
     @GetMapping("/{offerId}/messages")

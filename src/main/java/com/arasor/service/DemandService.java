@@ -56,20 +56,36 @@ public class DemandService {
     }
 
     @Transactional(readOnly = true)
-    public Page<DemandResponse> getDemands(String category, String city,
+    public Page<DemandResponse> getDemands(String keyword, String category, String city,
                                            DemandType type, DemandStatus status,
                                            Pageable pageable) {
+        String normalizedKeyword = normalize(keyword);
         String normalizedCategory = normalize(category);
         String normalizedCity = normalize(city);
 
-        Page<Demand> page = (normalizedCategory == null && normalizedCity == null
-                && type == null && status == null)
+        Page<Demand> page = (normalizedKeyword == null && normalizedCategory == null
+                && normalizedCity == null && type == null && status == null)
                 ? demandRepository.findAllByOrderByCreatedAtDesc(pageable)
-                : demandRepository.search(normalizedCategory, normalizedCity, type, status, pageable);
+                : demandRepository.search(normalizedKeyword, normalizedCategory, normalizedCity, type, status, pageable);
 
         Map<Long, Long> counts = countOffersByDemandIds(page.getContent());
         return page.map(demand -> toResponse(demand,
                 counts.getOrDefault(demand.getId(), 0L).intValue()));
+    }
+
+    /**
+     * Giris yapmis kullanicinin actigi tum talepler (Taleplerim sekmesi).
+     */
+    @Transactional(readOnly = true)
+    public List<DemandResponse> getDemandsByUser(Long userId) {
+        if (userId == null) {
+            throw new BadRequestException("Bu işlem için giriş yapmalısınız");
+        }
+        List<Demand> demands = demandRepository.findByUserIdOrderByCreatedAtDesc(userId);
+        Map<Long, Long> counts = countOffersByDemandIds(demands);
+        return demands.stream()
+                .map(demand -> toResponse(demand, counts.getOrDefault(demand.getId(), 0L).intValue()))
+                .toList();
     }
 
     @Transactional(readOnly = true)

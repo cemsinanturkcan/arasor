@@ -20,6 +20,12 @@ public interface OfferRepository extends JpaRepository<Offer, Long> {
     long countByDemandId(Long demandId);
 
     @Query("""
+            SELECT DISTINCT o FROM Offer o
+            WHERE o.seller.id = :userId OR o.demand.user.id = :userId
+            """)
+    List<Offer> findOffersInvolvingUser(@Param("userId") Long userId);
+
+    @Query("""
             SELECT o.demand.id, COUNT(o)
             FROM Offer o
             WHERE o.demand.id IN :demandIds

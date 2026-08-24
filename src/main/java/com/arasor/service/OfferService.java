@@ -1,5 +1,6 @@
 package com.arasor.service;
 
+import com.arasor.dto.MyOfferResponse;
 import com.arasor.dto.OfferCreateRequest;
 import com.arasor.dto.OfferResponse;
 import com.arasor.entity.Demand;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 
 @Service
@@ -35,6 +37,10 @@ public class OfferService {
 
         if (demand.getStatus() != DemandStatus.OPEN) {
             throw new IllegalStateException("Bu talep teklif almaya kapalı: " + demand.getStatus());
+        }
+
+        if (demand.getUser().getId().equals(seller.getId())) {
+            throw new BadRequestException("Kendi ilanınıza teklif veremezsiniz!");
         }
 
         Offer offer = Offer.builder()
@@ -76,23 +82,56 @@ public class OfferService {
 
     @Transactional
     public OfferResponse acceptOffer(Long offerId, Long userId) {
+        return updateOfferStatus(offerId, OfferStatus.ACCEPTED, userId);
+    }
+
+    /**
+     * Teklif durumu guncelleme + yetki kontrolleri:
+     * - Satici yalnizca KENDI teklifini CANCELLED yapabilir.
+     * - Alici (talep sahibi) yalnizca KENDI ilanina gelen teklifi ACCEPTED/REJECTED yapabilir.
+     */
+    @Transactional
+    public OfferResponse updateOfferStatus(Long offerId, OfferStatus newStatus, Long userId) {
         if (userId == null) {
-            throw new BadRequestException("Kullanıcı ID boş olamaz");
+            throw new BadRequestException("Bu işlem için giriş yapmalısınız");
+        }
+        if (newStatus == null) {
+            throw new BadRequestException("Teklif durumu boş olamaz");
         }
 
         Offer offer = offerRepository.findById(offerId)
                 .orElseThrow(() -> new ResourceNotFoundException("Offer", offerId));
-
         Demand demand = offer.getDemand();
 
-        if (!demand.getUser().getId().equals(userId)) {
-            throw new BadRequestException("Sadece talebin sahibi teklifi kabul edebilir");
+        switch (newStatus) {
+            case CANCELLED -> {
+                if (!offer.getSeller().getId().equals(userId)) {
+                    throw new BadRequestException("Sadece teklifin sahibi teklifi geri çekebilir");
+                }
+                if (offer.getStatus() != OfferStatus.PENDING) {
+                    throw new BadRequestException("Yalnızca bekleyen teklif geri çekilebilir: " + offer.getStatus());
+                }
+                offer.setStatus(OfferStatus.CANCELLED);
+                return toResponse(offerRepository.save(offer));
+            }
+            case ACCEPTED, REJECTED -> {
+                if (!demand.getUser().getId().equals(userId)) {
+                    throw new BadRequestException("Sadece talebin sahibi teklife karar verebilir");
+                }
+                if (offer.getStatus() != OfferStatus.PENDING) {
+                    throw new BadRequestException("Teklif zaten sonuçlanmış: " + offer.getStatus());
+                }
+                if (newStatus == OfferStatus.REJECTED) {
+                    offer.setStatus(OfferStatus.REJECTED);
+                    return toResponse(offerRepository.save(offer));
+                }
+                return acceptInternal(offer, demand);
+            }
+            default -> throw new BadRequestException("Geçersiz durum geçişi: " + newStatus);
         }
+    }
 
-        if (offer.getStatus() != OfferStatus.PENDING) {
-            throw new BadRequestException("Teklif zaten sonuçlanmış: " + offer.getStatus());
-        }
-
+    private OfferResponse acceptInternal(Offer offer, Demand demand) {
         if (demand.getStatus() != DemandStatus.OPEN) {
             throw new BadRequestException("Talep açık değil, teklif kabul edilemez: " + demand.getStatus());
         }
@@ -102,7 +141,7 @@ public class OfferService {
 
         List<Offer> otherPendingOffers =
                 offerRepository.findByDemandIdAndStatus(demand.getId(), OfferStatus.PENDING).stream()
-                        .filter(o -> !o.getId().equals(offerId))
+                        .filter(other -> !other.getId().equals(offer.getId()))
                         .toList();
         otherPendingOffers.forEach(other -> other.setStatus(OfferStatus.REJECTED));
 
@@ -113,6 +152,21 @@ public class OfferService {
         // Simdilik bilincli olarak birakildi.
 
         return toResponse(offer);
+    }
+
+    /**
+     * Kullanicinin satici olarak verdigi tum teklifler.
+     */
+    @Transactional(readOnly = true)
+    public List<MyOfferResponse> getMyOffers(Long userId) {
+        if (userId == null) {
+            throw new BadRequestException("Bu işlem için giriş yapmalısınız");
+        }
+        return offerRepository.findBySellerId(userId).stream()
+                .map(this::toMyOfferResponse)
+                .sorted(Comparator.comparing(MyOfferResponse::getCreatedAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
     }
 
     private OfferResponse toResponse(Offer offer) {
@@ -126,6 +180,20 @@ public class OfferService {
                 .price(offer.getPrice())
                 .description(offer.getDescription())
                 .imageUrl(offer.getImageUrl())
+                .status(offer.getStatus())
+                .createdAt(offer.getCreatedAt())
+                .build();
+    }
+
+    private MyOfferResponse toMyOfferResponse(Offer offer) {
+        return MyOfferResponse.builder()
+                .id(offer.getId())
+                .demandId(offer.getDemand().getId())
+                .demandTitle(offer.getDemand().getTitle() != null
+                        ? offer.getDemand().getTitle()
+                        : "Başlıksız Talep #" + offer.getDemand().getId())
+                .price(offer.getPrice())
+                .description(offer.getDescription())
                 .status(offer.getStatus())
                 .createdAt(offer.getCreatedAt())
                 .build();
