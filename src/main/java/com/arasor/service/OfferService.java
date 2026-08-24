@@ -49,10 +49,27 @@ public class OfferService {
         return toResponse(offerRepository.save(offer));
     }
 
+    /**
+     * Blind bidding: Talebin sahibi tum teklifleri gorur; diger kullanicilar
+     * yalnizca kendi verdikleri teklifleri gorebilir. Anonim isteklere bos liste doner.
+     */
     @Transactional(readOnly = true)
-    public List<OfferResponse> getOffersByDemand(Long demandId) {
-        demandService.getDemandEntity(demandId);
-        return offerRepository.findByDemandId(demandId).stream()
+    public List<OfferResponse> getOffersByDemand(Long demandId, Long currentUserId) {
+        Demand demand = demandService.getDemandEntity(demandId);
+        List<Offer> offers = offerRepository.findByDemandId(demandId);
+
+        if (currentUserId == null) {
+            return List.of();
+        }
+
+        boolean isDemandOwner = demand.getUser().getId().equals(currentUserId);
+        if (!isDemandOwner) {
+            offers = offers.stream()
+                    .filter(offer -> offer.getSeller().getId().equals(currentUserId))
+                    .toList();
+        }
+
+        return offers.stream()
                 .map(this::toResponse)
                 .toList();
     }

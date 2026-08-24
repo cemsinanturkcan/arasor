@@ -69,6 +69,21 @@ public class AuthService {
         tokenStore.remove(extractToken(token));
     }
 
+    /**
+     * Authorization basligindan kullanici ID'sini cozumler; oturum gecerli degilse null doner.
+     */
+    public Long getUserId(String authorization) {
+        return tokenStore.get(extractToken(authorization));
+    }
+
+    public User resolveUser(String authorization) {
+        Long userId = getUserId(authorization);
+        if (userId == null) {
+            return null;
+        }
+        return userRepository.findById(userId).orElse(null);
+    }
+
     public String encodePassword(String rawPassword) {
         return passwordEncoder.encode(rawPassword);
     }

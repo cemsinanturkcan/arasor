@@ -1,7 +1,11 @@
 package com.arasor.controller;
 
+import com.arasor.dto.MessageRequest;
+import com.arasor.dto.MessageResponse;
 import com.arasor.dto.OfferCreateRequest;
 import com.arasor.dto.OfferResponse;
+import com.arasor.service.AuthService;
+import com.arasor.service.MessageService;
 import com.arasor.service.OfferService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -24,6 +29,8 @@ import java.util.List;
 public class OfferController {
 
     private final OfferService offerService;
+    private final MessageService messageService;
+    private final AuthService authService;
 
     @PostMapping
     public ResponseEntity<OfferResponse> createOffer(@Valid @RequestBody OfferCreateRequest request) {
@@ -32,12 +39,33 @@ public class OfferController {
     }
 
     @GetMapping("/demand/{demandId}")
-    public ResponseEntity<List<OfferResponse>> getOffersByDemand(@PathVariable Long demandId) {
-        return ResponseEntity.ok(offerService.getOffersByDemand(demandId));
+    public ResponseEntity<List<OfferResponse>> getOffersByDemand(
+            @PathVariable Long demandId,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Long currentUserId = authService.getUserId(authorization);
+        return ResponseEntity.ok(offerService.getOffersByDemand(demandId, currentUserId));
     }
 
     @PutMapping("/{id}/accept")
     public ResponseEntity<OfferResponse> acceptOffer(@PathVariable Long id, @RequestParam Long userId) {
         return ResponseEntity.ok(offerService.acceptOffer(id, userId));
+    }
+
+    @GetMapping("/{offerId}/messages")
+    public ResponseEntity<List<MessageResponse>> getMessages(
+            @PathVariable Long offerId,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Long currentUserId = authService.getUserId(authorization);
+        return ResponseEntity.ok(messageService.getMessages(offerId, currentUserId));
+    }
+
+    @PostMapping("/{offerId}/messages")
+    public ResponseEntity<MessageResponse> sendMessage(
+            @PathVariable Long offerId,
+            @Valid @RequestBody MessageRequest request,
+            @RequestHeader(value = "Authorization", required = false) String authorization) {
+        Long senderId = authService.getUserId(authorization);
+        MessageResponse response = messageService.sendMessage(offerId, senderId, request.getContent());
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }
