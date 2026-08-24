@@ -39,6 +39,8 @@ public class Demand {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    private String title;
+
     @Lob
     @Column(columnDefinition = "text")
     private String rawText;
