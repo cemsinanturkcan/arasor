@@ -15,7 +15,26 @@
                 <h1 class="text-2xl font-bold tracking-tight">AraSor</h1>
                 <p class="text-indigo-200 text-sm">Talep & Teklif Platformu</p>
             </div>
-            <span id="apiStatus" class="text-xs px-3 py-1 rounded-full bg-indigo-500/50">API: kontrol ediliyor...</span>
+            <div class="flex items-center gap-3">
+                <span id="apiStatus" class="text-xs px-3 py-1 rounded-full bg-indigo-500/50">API: kontrol ediliyor...</span>
+                <div id="authButtons" class="hidden flex items-center gap-2">
+                    <button type="button" onclick="openLoginModal()"
+                            class="text-sm font-medium px-3 py-1.5 rounded-lg bg-indigo-500/60 hover:bg-indigo-500 transition-colors">
+                        Giriş Yap
+                    </button>
+                    <button type="button" onclick="openRegisterModal()"
+                            class="text-sm font-medium px-3 py-1.5 rounded-lg bg-white text-indigo-700 hover:bg-indigo-100 transition-colors">
+                        Kayıt Ol
+                    </button>
+                </div>
+                <div id="userMenu" class="hidden items-center gap-3">
+                    <span id="welcomeText" class="text-sm text-indigo-100"></span>
+                    <button type="button" onclick="logout()"
+                            class="text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-500/60 hover:bg-indigo-500 transition-colors">
+                        Çıkış Yap
+                    </button>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -26,13 +45,21 @@
             <div class="bg-white rounded-xl shadow-md p-6 sticky top-6">
                 <h2 class="text-lg font-semibold text-slate-800 mb-4 border-b pb-2">Yeni Talep Aç</h2>
 
-                <form id="demandForm" class="space-y-4">
-                    <div>
-                        <label for="userId" class="block text-sm font-medium text-slate-600 mb-1">Kullanıcı ID *</label>
-                        <input type="number" id="userId" required min="1" placeholder="1"
-                               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <div id="loginRequiredPanel" class="bg-indigo-50 border border-indigo-200 rounded-lg p-6 text-center">
+                    <p class="text-sm text-slate-600 mb-4">Talep açmak ve teklif vermek için giriş yapmalısınız.</p>
+                    <div class="flex items-center justify-center gap-2">
+                        <button type="button" onclick="openLoginModal()"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2 px-4 rounded-lg transition-colors">
+                            Giriş Yap
+                        </button>
+                        <button type="button" onclick="openRegisterModal()"
+                                class="bg-white border border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-sm font-medium py-2 px-4 rounded-lg transition-colors">
+                            Kayıt Ol
+                        </button>
                     </div>
+                </div>
 
+                <form id="demandForm" class="hidden space-y-4">
                     <div>
                         <label for="title" class="block text-sm font-medium text-slate-600 mb-1">Başlık</label>
                         <input type="text" id="title" placeholder="Örn: iPhone 15 Pro arıyorum"
@@ -135,12 +162,6 @@
 
             <form id="offerForm" class="space-y-4">
                 <div>
-                    <label for="sellerId" class="block text-sm font-medium text-slate-600 mb-1">Satıcı ID *</label>
-                    <input type="number" id="sellerId" required min="1" value="2"
-                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                </div>
-
-                <div>
                     <label for="offerPrice" class="block text-sm font-medium text-slate-600 mb-1">Fiyat (₺) *</label>
                     <input type="number" id="offerPrice" required step="0.01" min="0.01" placeholder="15000"
                            class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
@@ -162,14 +183,116 @@
         </div>
     </div>
 
+    <!-- Giriş Yap Modalı -->
+    <div id="loginModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeAuthModals()"></div>
+        <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
+            <button type="button" onclick="closeAuthModals()"
+                    class="absolute top-3 right-3 text-slate-400 hover:text-slate-600 transition-colors" aria-label="Kapat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <h2 class="text-lg font-semibold text-slate-800 mb-1">Giriş Yap</h2>
+            <p id="loginModalHint" class="text-sm text-slate-500 mb-4 hidden"></p>
+
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label for="loginEmail" class="block text-sm font-medium text-slate-600 mb-1">E-posta *</label>
+                    <input type="email" id="loginEmail" required placeholder="ornek@mail.com"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-sm font-medium text-slate-600 mb-1">Şifre *</label>
+                    <input type="password" id="loginPassword" required placeholder="••••••••"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <button type="submit" id="loginSubmitBtn"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                    Giriş Yap
+                </button>
+            </form>
+
+            <p class="text-xs text-slate-400 mt-4 text-center">
+                Hesabınız yok mu?
+                <button type="button" onclick="switchToRegister()" class="text-indigo-600 hover:underline font-medium">Kayıt Olun</button>
+            </p>
+
+            <div id="loginMessage" class="hidden mt-4 text-sm rounded-lg px-4 py-3"></div>
+        </div>
+    </div>
+
+    <!-- Kayıt Ol Modalı -->
+    <div id="registerModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeAuthModals()"></div>
+        <div class="relative bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+            <button type="button" onclick="closeAuthModals()"
+                    class="absolute top-3 right-3 text-slate-400 hover:text-slate-600 transition-colors" aria-label="Kapat">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <h2 class="text-lg font-semibold text-slate-800 mb-1">Kayıt Ol</h2>
+            <p class="text-sm text-slate-500 mb-4">AraSor topluluğuna katılın.</p>
+
+            <form id="registerForm" class="space-y-4">
+                <div>
+                    <label for="regName" class="block text-sm font-medium text-slate-600 mb-1">İsim *</label>
+                    <input type="text" id="regName" required placeholder="Adınız Soyadınız"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="regEmail" class="block text-sm font-medium text-slate-600 mb-1">E-posta *</label>
+                    <input type="email" id="regEmail" required placeholder="ornek@mail.com"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="regPhone" class="block text-sm font-medium text-slate-600 mb-1">Telefon</label>
+                    <input type="tel" id="regPhone" placeholder="+90 5xx xxx xx xx"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="regPassword" class="block text-sm font-medium text-slate-600 mb-1">Şifre *</label>
+                    <input type="password" id="regPassword" required minlength="6" placeholder="En az 6 karakter"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label for="regTelegramChatId" class="block text-sm font-medium text-slate-600 mb-1">Telegram Chat ID</label>
+                    <input type="text" id="regTelegramChatId" placeholder="Bildirimler için (opsiyonel)"
+                           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <button type="submit" id="registerSubmitBtn"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-300 text-white font-semibold py-2.5 px-4 rounded-lg transition-colors">
+                    Hesap Oluştur
+                </button>
+            </form>
+
+            <p class="text-xs text-slate-400 mt-4 text-center">
+                Zaten hesabınız var mı?
+                <button type="button" onclick="switchToLogin()" class="text-indigo-600 hover:underline font-medium">Giriş Yapın</button>
+            </p>
+
+            <div id="registerMessage" class="hidden mt-4 text-sm rounded-lg px-4 py-3"></div>
+        </div>
+    </div>
+
 <script>
 const API_BASE = '/api/demands';
 const OFFERS_API_BASE = '/api/offers';
+const AUTH_API_BASE = '/api/auth';
 const demandCache = new Map();
 
+// ---- Oturum durumu ----
+let authToken = localStorage.getItem('arasor_token') || null;
+let currentUser = JSON.parse(localStorage.getItem('arasor_user') || 'null');
+
+const demandForm = document.getElementById('demandForm');
+const loginRequiredPanel = document.getElementById('loginRequiredPanel');
+
 const form = document.getElementById('demandForm');
-const formMessage = document.getElementById('formMessage');
-const demandList = document.getElementById('demandList');
+const formMessage = document.getElementById('formMessage');const demandList = document.getElementById('demandList');
 const emptyState = document.getElementById('emptyState');
 const loadingIndicator = document.getElementById('loadingIndicator');
 const totalCountEl = document.getElementById('totalCount');
@@ -263,9 +386,13 @@ function renderDemands(demands) {
 // ---- Talep oluşturma ----
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!currentUser) {
+        openLoginModal('Talep açabilmek için giriş yapmalısınız.');
+        return;
+    }
     const submitBtn = document.getElementById('submitBtn');
     const payload = {
-        userId: Number(document.getElementById('userId').value),
+        userId: currentUser.id,
         title: document.getElementById('title').value.trim() || null,
         rawText: document.getElementById('rawText').value.trim(),
         category: document.getElementById('category').value.trim(),
@@ -298,6 +425,201 @@ form.addEventListener('submit', async (e) => {
     } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Talebi Gönder';
+    }
+});
+
+// ---- Kimlik Doğrulama / Oturum Yönetimi ----
+const loginModal = document.getElementById('loginModal');
+const registerModal = document.getElementById('registerModal');
+const loginForm = document.getElementById('loginForm');
+const registerForm = document.getElementById('registerForm');
+
+function saveSession(token, user) {
+    authToken = token;
+    currentUser = user;
+    localStorage.setItem('arasor_token', token);
+    localStorage.setItem('arasor_user', JSON.stringify(user));
+}
+
+function clearSession() {
+    authToken = null;
+    currentUser = null;
+    localStorage.removeItem('arasor_token');
+    localStorage.removeItem('arasor_user');
+}
+
+function authHeaders() {
+    return authToken ? { 'Authorization': `Bearer ${authToken}` } : {};
+}
+
+function updateAuthUI() {
+    const authButtons = document.getElementById('authButtons');
+    const userMenu = document.getElementById('userMenu');
+
+    if (currentUser) {
+        document.getElementById('welcomeText').textContent = `Hoş geldin, ${currentUser.name}`;
+        userMenu.classList.remove('hidden');
+        userMenu.classList.add('flex');
+        authButtons.classList.add('hidden');
+        demandForm.classList.remove('hidden');
+        loginRequiredPanel.classList.add('hidden');
+    } else {
+        userMenu.classList.add('hidden');
+        userMenu.classList.remove('flex');
+        authButtons.classList.remove('hidden');
+        demandForm.classList.add('hidden');
+        loginRequiredPanel.classList.remove('hidden');
+    }
+}
+
+async function initAuth() {
+    if (!authToken) {
+        updateAuthUI();
+        return;
+    }
+    try {
+        const res = await fetch(`${AUTH_API_BASE}/me`, { headers: authHeaders() });
+        if (res.ok) {
+            const user = await res.json();
+            saveSession(authToken, user);
+        } else {
+            clearSession();
+        }
+    } catch {
+        // API erişilemiyorsa mevcut oturumu koru
+    }
+    updateAuthUI();
+}
+
+function openLoginModal(hint) {
+    closeAuthModals();
+    offerModal.classList.add('hidden');
+    const hintEl = document.getElementById('loginModalHint');
+    if (hint) {
+        hintEl.textContent = hint;
+        hintEl.classList.remove('hidden');
+    } else {
+        hintEl.classList.add('hidden');
+    }
+    loginForm.reset();
+    hideAuthMessage('loginMessage');
+    loginModal.classList.remove('hidden');
+}
+
+function openRegisterModal() {
+    closeAuthModals();
+    offerModal.classList.add('hidden');
+    registerForm.reset();
+    hideAuthMessage('registerMessage');
+    registerModal.classList.remove('hidden');
+}
+
+function closeAuthModals() {
+    loginModal.classList.add('hidden');
+    registerModal.classList.add('hidden');
+}
+
+function switchToRegister() {
+    closeAuthModals();
+    openRegisterModal();
+}
+
+function switchToLogin() {
+    closeAuthModals();
+    openLoginModal();
+}
+
+function showAuthMessage(id, text, kind) {
+    const el = document.getElementById(id);
+    el.textContent = text;
+    el.className = `mt-4 text-sm rounded-lg px-4 py-3 ${
+        kind === 'success' ? 'bg-green-50 text-green-700 border border-green-200'
+                           : 'bg-red-50 text-red-700 border border-red-200'}`;
+}
+
+function hideAuthMessage(id) {
+    document.getElementById(id).classList.add('hidden');
+}
+
+async function logout() {
+    try {
+        await fetch(`${AUTH_API_BASE}/logout`, { method: 'POST', headers: authHeaders() });
+    } catch { /* sessizce geç */ }
+    clearSession();
+    updateAuthUI();
+    loadDemands();
+}
+
+loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('loginSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Giriş yapılıyor...';
+    hideAuthMessage('loginMessage');
+
+    try {
+        const res = await fetch(`${AUTH_API_BASE}/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: document.getElementById('loginEmail').value.trim(),
+                password: document.getElementById('loginPassword').value
+            })
+        });
+
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => null);
+            throw new Error(errBody?.message || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        saveSession(data.token, data.user);
+        updateAuthUI();
+        closeAuthModals();
+        loadDemands();
+    } catch (err) {
+        showAuthMessage('loginMessage', `Hata: ${err.message}`, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Giriş Yap';
+    }
+});
+
+registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('registerSubmitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Hesap oluşturuluyor...';
+    hideAuthMessage('registerMessage');
+
+    try {
+        const res = await fetch(`${AUTH_API_BASE}/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: document.getElementById('regName').value.trim(),
+                email: document.getElementById('regEmail').value.trim(),
+                phone: document.getElementById('regPhone').value.trim() || null,
+                password: document.getElementById('regPassword').value,
+                telegramChatId: document.getElementById('regTelegramChatId').value.trim() || null
+            })
+        });
+
+        if (!res.ok) {
+            const errBody = await res.json().catch(() => null);
+            throw new Error(errBody?.message || `HTTP ${res.status}`);
+        }
+
+        const data = await res.json();
+        saveSession(data.token, data.user);
+        updateAuthUI();
+        closeAuthModals();
+        loadDemands();
+    } catch (err) {
+        showAuthMessage('registerMessage', `Hata: ${err.message}`, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Hesap Oluştur';
     }
 });
 
@@ -368,9 +690,12 @@ const offerModal = document.getElementById('offerModal');
 const offerForm = document.getElementById('offerForm');
 
 function openOfferModal(demandId) {
+    if (!currentUser) {
+        openLoginModal('Teklif verebilmek için giriş yapmalısınız.');
+        return;
+    }
     const demand = demandCache.get(demandId);
     offerForm.reset();
-    document.getElementById('sellerId').value = 2;
     document.getElementById('offerDemandId').value = demandId;
     document.getElementById('offerModalDemandTitle').textContent =
         `Talep #${demandId} — ${demand?.title || 'Başlıksız Talep'}`;
@@ -383,15 +708,22 @@ function closeOfferModal() {
 }
 
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeOfferModal();
+    if (e.key === 'Escape') {
+        closeOfferModal();
+        closeAuthModals();
+    }
 });
 
 offerForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!currentUser) {
+        openLoginModal('Teklif verebilmek için giriş yapmalısınız.');
+        return;
+    }
     const submitBtn = document.getElementById('offerSubmitBtn');
     const payload = {
         demandId: Number(document.getElementById('offerDemandId').value),
-        sellerId: Number(document.getElementById('sellerId').value),
+        sellerId: currentUser.id,
         price: Number(document.getElementById('offerPrice').value),
         description: document.getElementById('offerDescription').value.trim()
     };
@@ -476,7 +808,10 @@ function escapeHtml(str) {
         .replaceAll('"', '&quot;').replaceAll("'", '&#039;');
 }
 
-document.addEventListener('DOMContentLoaded', loadDemands);
+document.addEventListener('DOMContentLoaded', () => {
+    initAuth();
+    loadDemands();
+});
 </script>
 </body>
 </html>
